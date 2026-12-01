@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Layout: a review bench. Left = account queue; right = one account moving through research, asset, writing and the human gate. */
 :root {
   --bg: #f3f4f6; --panel: #ffffff; --ink: #15181e; --muted: #5a6170; --line: #dcdfe5;
   --accent: #2346d6; --accent-soft: #e5eafc;
@@ -120,6 +119,68 @@ dialog::backdrop { background: rgba(10, 12, 18, 0.45); }
 .source { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .tablewrap { overflow-x: auto; }
 details summary { cursor: pointer; }
+
+/* Batch view: overview metrics, confidence routing, review queue and data sources. */
+.lead { font-size: 15.5px; max-width: 78ch; margin: 0; color: var(--muted); }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.metric { border-radius: 10px; padding: 12px 14px; background: var(--bg); border: 1px solid var(--line); display: grid; gap: 2px; align-content: start; }
+.metric .lbl { font-size: 13px; color: var(--muted); font-weight: 600; }
+.metric .n { font: 800 30px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.metric .sub { font-size: 12.5px; color: var(--muted); }
+.metric.good { background: var(--good-soft); border-color: transparent; } .metric.good .lbl, .metric.good .n, .metric.good .sub { color: var(--good); }
+.metric.warn { background: var(--warn-soft); border-color: transparent; } .metric.warn .lbl, .metric.warn .n, .metric.warn .sub { color: var(--warn); }
+.metric.bad { background: var(--bad-soft); border-color: transparent; } .metric.bad .lbl, .metric.bad .n, .metric.bad .sub { color: var(--bad); }
+.stack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--code); }
+.stack span { display: block; height: 100%; transition: width 0.2s ease; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.c-good { background: var(--good); } .c-warn { background: var(--warn); } .c-bad { background: var(--bad); } .c-acc { background: var(--accent); }
+.slider { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.slider input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
+.slider output { font: 800 26px var(--display); min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.hist { display: flex; align-items: flex-end; gap: 3px; height: 130px; border-bottom: 1px solid var(--line); }
+.hist div { flex: 1; border-radius: 3px 3px 0 0; min-height: 1px; }
+.hist-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+.cols2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 880px) { .cols2 { grid-template-columns: 1fr; } }
+.reasons { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 13.5px; }
+.reasons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; }
+.reasons li b { font-variant-numeric: tabular-nums; }
+.reasons .bar { grid-column: 1 / -1; height: 6px; background: var(--code); border-radius: 3px; overflow: hidden; }
+.reasons .bar span { display: block; height: 100%; border-radius: 3px; }
+.howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.howto div { border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 0 0 8px 8px; padding: 10px; font-size: 13px; color: var(--muted); }
+.howto b { display: block; color: var(--ink); font: 600 14px var(--display); margin-bottom: 2px; }
+.howto .gate { border-top-color: var(--warn); }
+.conf { display: inline-grid; grid-template-columns: 2.4ch 64px; align-items: center; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.conf .track { height: 6px; border-radius: 3px; background: var(--code); overflow: hidden; }
+.conf .track span { display: block; height: 100%; border-radius: 3px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chipbtn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: 600 13px var(--body); cursor: pointer; }
+.chipbtn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+.chipbtn b { font-variant-numeric: tabular-nums; margin-left: 4px; font-weight: 500; opacity: 0.8; }
+.qtable td { vertical-align: middle; }
+.qtable tr.qr { cursor: pointer; }
+.qtable tr.qr:hover td { background: var(--bg); }
+.qtable tr.qr[aria-expanded="true"] td { background: var(--accent-soft); }
+.qtable tr.drawer > td { background: var(--bg); padding: 16px; }
+.qtable .muted { color: var(--muted); font-size: 12.5px; }
+.pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; font-size: 13px; color: var(--muted); }
+.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.breakdown li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.breakdown .pts { font: 500 12.5px var(--mono); color: var(--muted); white-space: nowrap; }
+.breakdown .loss { color: var(--bad); }
+.breakdown .total { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 600; }
+.split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+details.more > summary { font-size: 13px; color: var(--accent); font-weight: 600; }
+.snapshot td.num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.searchbox { max-width: 260px; }
+.addsite { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 10px; align-items: end; }
+@media (max-width: 880px) { .addsite { grid-template-columns: 1fr; } }
+.err { color: var(--bad); font-size: 13px; margin: 0; min-height: 1em; }
+.watch-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 </style>
 </head>
 <body>
@@ -138,33 +199,34 @@ details summary { cursor: pointer; }
 </div>
 <div class="top">
   <h1>Acme Corp Prospecting Agents</h1>
-  <p class="sub">Turns public buying signals into a sourced dossier, a sample in the prospect's genre and a first email from Revel, Acme Corp's AI agent. Every sentence maps to a source or an approved proof point. Nothing sends: this prototype shows the work a person approves.</p>
-  <div class="flow" aria-label="Pipeline">
-    <span class="step">1 Research</span><span class="arrow">→</span>
-    <span class="step">3 Asset (Mode A)</span><span class="arrow">+</span>
-    <span class="step">2 Writing</span><span class="arrow">→</span>
-    <span class="step gate">Human gate</span><span class="arrow">→</span>
-    <span class="step">Send (pilot)</span><span class="arrow">→</span>
-    <span class="step">4 Reply</span><span class="arrow">→</span>
-    <span class="step">Asset (Mode B, with consent)</span>
-  </div>
+  <p class="sub">AI agents research community banks and credit unions, write a first email from Hannah, Acme Corp's AI agent, to the CFO, CIO or CISO, and score how confident they are in it. High-confidence emails go out on their own; the rest wait for a person. Acme Corp and every institution here are fictional, and nothing sends.</p>
 </div>
 <nav class="tabs" role="tablist">
-  <button role="tab" id="tab-bench" aria-selected="true" aria-controls="view-bench">Accounts</button>
+  <button role="tab" id="tab-overview" aria-selected="true" aria-controls="view-overview">Overview</button>
+  <button role="tab" id="tab-queue" aria-selected="false" aria-controls="view-queue">Review queue</button>
+  <button role="tab" id="tab-bench" aria-selected="false" aria-controls="view-bench">Worked examples</button>
   <button role="tab" id="tab-replies" aria-selected="false" aria-controls="view-replies">Replies</button>
+  <button role="tab" id="tab-sources" aria-selected="false" aria-controls="view-sources">Data sources</button>
   <button role="tab" id="tab-library" aria-selected="false" aria-controls="view-library">Personas and messaging</button>
   <button role="tab" id="tab-guard" aria-selected="false" aria-controls="view-guard">Guardrails</button>
 </nav>
-<div class="stats" id="stats"></div>
 <main>
   <div id="claude-banner" class="banner hidden"></div>
 
-  <section id="view-bench" role="tabpanel" aria-labelledby="tab-bench">
+  <section id="view-overview" role="tabpanel" aria-labelledby="tab-overview"></section>
+
+  <section id="view-queue" role="tabpanel" aria-labelledby="tab-queue" class="hidden">
+    <div class="card" id="bq"></div>
+  </section>
+
+  <section id="view-bench" role="tabpanel" aria-labelledby="tab-bench" class="hidden">
+    <p class="lead" style="margin:4px 0 12px">Four institutions worked end to end, with every fact, check and score visible. Add your own institution to run the agents live when this page is open as a Claude artifact.</p>
+    <div class="stats" id="stats" style="padding:0 0 12px"></div>
     <div class="bench">
       <div class="card">
-        <div class="row spread"><h3>Account queue</h3><button class="btn ghost" id="add-btn" type="button">Add account</button></div>
+        <div class="row spread"><h3>Institutions</h3><button class="btn ghost" id="add-btn" type="button">Add institution</button></div>
         <div class="queue" id="queue"></div>
-        <p class="note">Example accounts and their .example URLs are fictional. Add a real account by pasting its URLs and page text.</p>
+        <p class="note">Example institutions and their .example URLs are fictional.</p>
       </div>
       <div class="card" id="detail"></div>
     </div>
@@ -174,14 +236,18 @@ details summary { cursor: pointer; }
     <div class="bench">
       <div class="card">
         <h3>Inbound reply</h3>
-        <label for="reply-company">Reply to which account?<select id="reply-company"></select></label>
+        <label for="reply-company">Reply from which institution?<select id="reply-company"></select></label>
         <label for="reply-text">Paste the reply<textarea id="reply-text" rows="7"></textarea></label>
         <div class="row"><button class="btn" id="route-btn" type="button">Route reply</button></div>
         <h3>Try a sample reply</h3>
         <div class="row" id="reply-samples"></div>
       </div>
-      <div class="card" id="reply-out"><p class="empty">Pick an account, paste a reply and choose Route reply. The reply agent picks one of nine categories, takes the safe action itself, and hands money, legal terms and live buyers to a person. Below 0.8 confidence, a person decides.</p></div>
+      <div class="card" id="reply-out"><p class="empty">Pick an institution, paste a reply and choose Route reply. The reply agent sorts it into one of eleven categories, takes the safe action itself, and hands contracts, security reviews, data and live buyers to a person. Below 80% confidence, a person decides.</p></div>
     </div>
+  </section>
+
+  <section id="view-sources" role="tabpanel" aria-labelledby="tab-sources" class="hidden">
+    <div class="card" id="sources"></div>
   </section>
 
   <section id="view-library" role="tabpanel" aria-labelledby="tab-library" class="hidden">
@@ -195,270 +261,295 @@ details summary { cursor: pointer; }
 
 <dialog id="add-dialog">
   <form id="add-form" class="card" style="border:0;padding:0">
-    <h2>Add an account</h2>
+    <h2>Add an institution</h2>
     <div class="grid2">
-      <label for="f-company">Company<input id="f-company" required></label>
-      <label for="f-domain">Domain<input id="f-domain" placeholder="studio.com"></label>
+      <label for="f-company">Bank or credit union<input id="f-company" required></label>
+      <label for="f-domain">Domain<input id="f-domain" placeholder="prairiehollowbank.com"></label>
       <label for="f-contact">Contact name (from your data provider)<input id="f-contact"></label>
-      <label for="f-title">Contact title<input id="f-title" placeholder="Art Director"></label>
+      <label for="f-title">Contact title<input id="f-title" placeholder="Chief Financial Officer"></label>
       <label for="f-email">Business email<input id="f-email" type="email"></label>
       <label for="f-country">Contact country<input id="f-country" placeholder="United States"></label>
     </div>
+    <div id="f-watch-wrap" class="hidden"><p class="note" style="margin-bottom:6px">Sites your team watches. Pick one to add a source row for it:</p><div class="watch-chips" id="f-watch"></div></div>
     <div class="sources" id="f-sources"></div>
     <button class="btn ghost" type="button" id="add-source">Add another source</button>
     <label for="f-pain">Employee-review themes (optional; themes only, never quoted to the prospect)<textarea id="f-pain" rows="3"></textarea></label>
-    <div class="row"><button class="btn" type="submit">Add to queue</button><button class="btn ghost" type="button" id="add-cancel">Cancel</button></div>
+    <div class="row"><button class="btn" type="submit">Add to the list</button><button class="btn ghost" type="button" id="add-cancel">Cancel</button></div>
   </form>
 </dialog>
 
 <script>
 "use strict";
 // =====================================================================
-// Fixed context from the PRD: persona table, messaging library, banned claims
+// Fixed context: Acme Corp is a fictional AI fraud and risk platform for
+// community banks and credit unions. Personas, approved claims and bans.
 // =====================================================================
 const PERSONAS = [
-  { id: "marcus", name: "Marcus, art director", seg: "Seg 3", role: "Champion", signals: "Job posts for 3D or environment artists; a game announced on Steam; studio of 10 to 200", angle: "Base meshes for props at volume, inside the pipeline; seniors back on hero work", pride: "More of your team's taste in every frame", trust: "Private to your workspace by default", cta: "sketch_to_model", cold: true },
-  { id: "techartist", name: "Tech artist or pipeline TD", seg: "Seg 3", role: "Technical evaluator", signals: "Job posts naming Unity, Unreal, Houdini or Blender; GDC Tech Art talks", angle: "Poly budgets, export formats, engine-ready PBR", pride: "Your pipeline, your rules", trust: "Cost shown before every generation; failed runs are free", cta: "sketch_to_model_poly_target", cold: true },
-  { id: "producer", name: "Producer", seg: "Seg 3", role: "Schedule owner", signals: "Milestone or launch dates on Steam or Kickstarter", angle: "Hours, not days, for background assets; a fixed 2-week pilot", pride: "None needed", trust: "A named owner contact and a same-day answer", cta: "pilot_scope", cold: true },
-  { id: "elena", name: "Elena, studio head", seg: "Seg 3", role: "Economic buyer", signals: "Only after a champion replies or 3+ paid users on the domain", angle: "Lower cost per asset, defensible AI use", pride: "Use AI and keep your artists' respect", trust: "One-page AI-use statement she can share", cta: "champion_forward", cold: false },
-  { id: "priya", name: "Priya, environment artist", seg: "Seg 3", role: "End user and quiet veto", signals: "Never targeted cold with a sales pitch", angle: "Craft stays hers; Acme Corp takes the grind", pride: "You're the artist. Acme Corp's the assistant.", trust: "Her studio decides whether its work trains the model", cta: "certification_invite", cold: true },
-  { id: "javier", name: "Javier, solo commercial dev", seg: "Seg 2", role: "Buyer and user", signals: "Upcoming Steam page, Kickstarter, devlog activity", angle: "One person, a whole cast, rigged and engine-ready", pride: "Your characters, your world, shipped", trust: "Full commercial rights", cta: "sketch_to_model", cold: true },
-  { id: "clau", name: "Clau, freelance 3D artist", seg: "Seg 2", role: "Buyer and user", signals: "ArtStation or Fab portfolio; freelance listings", angle: "Blockouts and variations in minutes, refined in their own tools", pride: "Acme Corp roughs it out. You give it your signature.", trust: "Private by default; opt out of training", cta: "certification_invite", cold: true },
-  { id: "milan", name: "Milan, agent builder", seg: "Seg 2", role: "Technical buyer", signals: "GitHub repos or posts using MCP, Claude Code, Codex or Cursor", angle: "Give your agent a 3D skill through the API and MCP", pride: "Your system, now in 3D", trust: "Cost shown before every API call", cta: "api_docs_credits", cold: true },
-  { id: "david", name: "David, product-visual startup", seg: "Seg 2", role: "Buyer", signals: "Shopify or AR storefront with product imagery; app redesign", angle: "Web-ready GLB assets at volume", pride: "Make the product the star", trust: "Commercial rights on every paid plan", cta: "sample_in_category", cold: true },
-  { id: "printshop", name: "Print and e-commerce shop", seg: "Print/e-com", role: "Owner-operator", signals: "Etsy or Shopify shop selling printed goods", angle: "Print-ready models from a sketch, watertight and slicer-ready", pride: "You designed it. Acme Corp built it.", trust: "Your designs stay yours", cta: "sketch_to_model", cold: true }
+  { id: "cfo", name: "Laura, CFO", title: "Chief Financial Officer", role: "Economic buyer", signals: "Efficiency ratio or net charge-offs above the peer median in the call report; fraud losses named in an earnings release; hiring fraud staff", angle: "Fewer fraud losses and fewer false alarms eating analyst hours, shown against peer institutions", pride: "Run a tighter shop than institutions twice your size", trust: "A 30-day shadow pilot shows results before any contract", cta: "benchmark_snapshot", cold: true },
+  { id: "cio", name: "Marcus, CIO", title: "Chief Information Officer", role: "Technical buyer", signals: "Core conversion or digital-banking launch announced; joining FedNow; job posts for core or data analysts", angle: "Real-time fraud scoring that connects to the core and digital banking you already run, live in weeks", pride: "Modernize without another core conversion", trust: "Pre-built connectors for Jack Henry, Fiserv, FIS and Corelation cores", cta: "integration_brief", cold: true },
+  { id: "ciso", name: "Priya, CISO", title: "Chief Information Security Officer", role: "Security evaluator and quiet veto", signals: "Job posts for security engineers or fraud analysts; new instant-payment rails; scam warnings posted to customers or members", angle: "Catch account takeover and payment scams in real time, with a decision trail examiners can follow", pride: "Stay ahead of the attackers who target institutions your size", trust: "SOC 2 Type II report and a completed SIG Lite before the first call", cta: "security_packet", cold: true },
+  { id: "ceo", name: "Elena, CEO or president", title: "Chief Executive Officer", role: "Final sign-off", signals: "Only after the CFO, CIO or CISO replies", angle: "Lower losses and a safer experience for the community you serve", pride: "Protect the trust your community gives you", trust: "A one-page summary she can take to the board", cta: "exec_summary", cold: false }
 ];
 const PROOF = [
-  { id: "P1", text: "Jupiter: 98% faster", use: "Speed, Seg 3", src: "Acme Corp /enterprise case study" },
-  { id: "P2", text: "Thorns Tavern: 80% lower cost", use: "Cost per asset, Seg 3", src: "Acme Corp /enterprise case study" },
-  { id: "P3", text: "37 Interactive: 30 to 40% less high-poly work", use: "Tech artist, Seg 3", src: "Acme Corp /enterprise case study" },
-  { id: "P4", text: "Trained only on licensed data", use: "Trust, every persona", src: "Acme Corp /enterprise" },
-  { id: "P5", text: "Opt out of model training on any plan, even free", use: "Trust, artists", src: "Acme Corp data and training FAQ" },
-  { id: "P6", text: "Paid plans: private licence, full commercial use, models stay yours if you cancel", use: "Trust, Seg 2", src: "Acme Corp licence docs" },
-  { id: "P7", text: "SOC 2 and ISO 27001", use: "Trust, Elena and producers", src: "Acme Corp /enterprise" },
-  { id: "P8", text: "Up to 97% slicer success rate", use: "Print shops", src: "Acme Corp 3D Agent launch" },
-  { id: "P9", text: "Nexon, Supercell, Square Enix, DNEG as customers", use: "Credibility, Seg 3", src: "Acme Corp /enterprise logos" }
+  { id: "P1", text: "Northfield Community Bank: 41% lower fraud losses in year one", use: "CFO", src: "Acme Corp case study" },
+  { id: "P2", text: "Harbor State Credit Union: 60% fewer false-positive alerts", use: "CFO, fraud operations", src: "Acme Corp case study" },
+  { id: "P3", text: "Granite Valley Bank: live on a Jack Henry core in six weeks", use: "CIO", src: "Acme Corp case study" },
+  { id: "P4", text: "SOC 2 Type II and ISO 27001", use: "CISO", src: "Acme Corp trust center" },
+  { id: "P5", text: "Every alert comes with a plain-language reason an examiner can read", use: "CISO, CFO", src: "Acme Corp model governance docs" },
+  { id: "P6", text: "Data stays in US data centers and never trains a model shared with other institutions", use: "CISO", src: "Acme Corp data policy" },
+  { id: "P7", text: "Real-time scoring for FedNow and RTP payments in under 50 milliseconds", use: "CIO, CISO", src: "Acme Corp product docs" }
 ];
 const LINES = [
-  { id: "L1", text: "Base mesh in minutes, finished in your tools." },
-  { id: "L2", text: "Cost shown before every generation; failed runs are free." },
-  { id: "L3", text: "Ask every 3D AI vendor who owns what you make, who can see it, and whether it trains their model. Acme Corp puts its answers in writing." },
-  { id: "L4", text: "Promotional credits are already set aside for you, so trying it costs nothing." },
-  { id: "L5", text: "Acme Corp Certified is a free course and practical exam that ends in a shareable credential." }
+  { id: "L1", text: "Connects to the core you already run; no conversion required." },
+  { id: "L2", text: "Each alert explains itself in plain language, so analysts and examiners see why." },
+  { id: "L3", text: "We'll send our SOC 2 Type II report and a completed SIG Lite before a first call." },
+  { id: "L4", text: "The snapshot uses only public call report data, nothing about your customers or members." },
+  { id: "L5", text: "A 30-day shadow pilot runs beside your current tools and changes nothing for your customers." }
 ];
-// Acme Corp integrations, from acmecorp.com/integrations and the Acme Corp DCC connector docs (supported versions).
+// Acme Corp connectors (fictional), cited when the institution names the system.
 const INTEGRATIONS = [
-  { id: "I-UNITY", name: "Unity", kind: "engine", match: /\bunity\b/i, versions: "2018.4 to 6000.5", line: "Acme Corp's Unity plugin imports models straight into your project" },
-  { id: "I-UNREAL", name: "Unreal Engine", kind: "engine", match: /\bunreal|\bue ?[45]\b/i, versions: "5.0 to 5.8", line: "Acme Corp's Unreal Engine plugin imports models straight into your project" },
-  { id: "I-GODOT", name: "Godot", kind: "engine", match: /\bgodot\b/i, versions: "4.4 to 4.7", line: "Acme Corp's Godot plugin imports models straight into your project" },
-  { id: "I-ROBLOX", name: "Roblox Studio", kind: "engine", match: /\broblox\b/i, versions: "Studio plugin", line: "Acme Corp's Roblox Studio plugin brings models straight into your place" },
-  { id: "I-BLENDER", name: "Blender", kind: "dcc", match: /\bblender\b/i, versions: "4.5 to 5.2", line: "Acme Corp's Blender add-on sends models straight into your scene" },
-  { id: "I-MAYA", name: "Maya", kind: "dcc", match: /\bmaya\b/i, versions: "2023 to 2027", line: "Acme Corp's Maya plugin sends models straight into your scene" },
-  { id: "I-3DSMAX", name: "3ds Max", kind: "dcc", match: /3ds ?max/i, versions: "2023 to 2027", line: "Acme Corp's 3ds Max plugin sends models straight into your scene" },
-  { id: "I-HOUDINI", name: "Houdini", kind: "dcc", match: /\bhoudini\b/i, versions: "20.5 to 22.0", line: "Acme Corp's Houdini connector sends models straight into your scene" },
-  { id: "I-BAMBU", name: "Bambu Studio", kind: "slicer", match: /\bbambu\b/i, versions: "Slicer", line: "Acme Corp sends print-ready models straight to Bambu Studio" },
-  { id: "I-ORCA", name: "OrcaSlicer", kind: "slicer", match: /\borca ?slicer\b/i, versions: "Slicer", line: "Acme Corp sends print-ready models straight to OrcaSlicer" }
+  { id: "I-SILVERLAKE", name: "Jack Henry SilverLake", kind: "core", match: /silverlake/i, line: "Acme Corp's SilverLake connector scores transactions inside the core you already run" },
+  { id: "I-SYMITAR", name: "Jack Henry Symitar", kind: "core", match: /symitar|episys/i, line: "Acme Corp's Symitar connector scores transactions inside the core you already run" },
+  { id: "I-FISERV", name: "Fiserv DNA", kind: "core", match: /fiserv|\bdna\b/i, line: "Acme Corp's Fiserv DNA connector scores transactions inside the core you already run" },
+  { id: "I-FIS", name: "FIS Horizon", kind: "core", match: /\bFIS\b|fis horizon/, line: "Acme Corp's FIS Horizon connector scores transactions inside the core you already run" },
+  { id: "I-KEYSTONE", name: "Corelation KeyStone", kind: "core", match: /keystone|corelation/i, line: "Acme Corp's KeyStone connector scores transactions inside the core you already run" },
+  { id: "I-Q2", name: "Q2 digital banking", kind: "digital", match: /\bq2\b/i, line: "Acme Corp scores Q2 logins and transfers as they happen" },
+  { id: "I-ALKAMI", name: "Alkami digital banking", kind: "digital", match: /alkami/i, line: "Acme Corp scores Alkami logins and transfers as they happen" },
+  { id: "I-FEDNOW", name: "FedNow", kind: "payments", match: /fednow/i, line: "Acme Corp scores FedNow payments before they settle" },
+  { id: "I-ZELLE", name: "Zelle", kind: "payments", match: /zelle/i, line: "Acme Corp scores Zelle payments before they leave" }
 ];
-// Engines and tools the account names, read from the dossier's tool stack and its verified facts.
 function matchIntegrations(d) {
-  const hay = [...(d.tool_stack || []), ...(d.facts || []).filter(f => f.verified !== false).map(f => f.fact + " " + f.quote)].join(" ");
+  const hay = [...(d.core_stack || []), ...(d.facts || []).filter(f => f.verified !== false).map(f => f.fact + " " + f.quote)].join(" ");
   return INTEGRATIONS.filter(i => i.match.test(hay));
 }
+const COMPETITOR_NAMES = /\b(featurespace|feedzai|verafin|actimize|abrigo|datavisor|unit21|biocatch|socure|sardine|hawk ai|sentinel ledger)\b/i;
 const BANNED = [
-  { re: /\b(1[25]|20)\s?m(illion)?\b|\bmillions? of (users|creators)\b/i, why: "User counts are banned (sources disagree, and Tripo wins that fight)" },
-  { re: /\b4\.7\b/, why: "The 4.7 rating is banned (invited reviews)" },
-  { re: /1,?331|blind test/i, why: "The unpublished blind test is banned" },
-  { re: /\breplac(e|es|ing)\b|\bheadcount\b|faster than (your )?artists|beat(s|ing)? a (human )?modeler/i, why: "No replacing artists or headcount language" },
-  { re: /\b(tripo|rodin|hunyuan)/i, why: "No naming competitors in a cold email" },
+  { re: /\bguarantee|\beliminat(e|es|ing) (all )?fraud|\bzero fraud|\bstop(s)? all fraud|\b100% of fraud/i, why: "No absolute fraud claims" },
+  { re: /\b(ffiec|occ|fdic|ncua|examiner|regulator)[- ](approved|certified|endorsed)/i, why: "No claims of regulator approval" },
+  { re: /\b(your|the) (breach|hack|consent order|enforcement action|incident)\b/i, why: "Never reference an incident or enforcement action at the prospect" },
+  { re: /\breplac(e|es|ing) (your )?(team|analysts|staff)|\bheadcount\b|\bcut staff|\bfewer analysts/i, why: "No headcount or staff-cut language" },
+  { re: COMPETITOR_NAMES, why: "No naming competitors in a cold email" },
   { re: /!/, why: "No exclamation points" },
   { re: /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u, why: "No emoji" },
-  { re: /\b(revolutionary|game-?changing|cutting-edge|incredible|amazing|stunning|magic(al)?)\b/i, why: "No hype adjectives" }
+  { re: /\b(revolutionary|game-?changing|cutting-edge|best-in-class|bulletproof|unmatched|world-class|seamless)\b/i, why: "No hype adjectives" }
 ];
 const FAQ = [
-  "Who owns what Acme Corp makes? On paid plans you get a private licence and full commercial use, and models stay yours if you cancel.",
-  "Does my work train the model? Any plan, including free, can opt out of model training. Acme Corp is trained only on licensed data.",
-  "Who can see my models? Generations on paid plans are private to your workspace.",
-  "What does it cost? Cost is shown before every generation, and failed runs are free. Studio is $60 per seat per month.",
-  "What formats? GLB, FBX, OBJ and USDZ for engines and web, STL and 3MF for print.",
-  "Does it work with our engine? Acme Corp has plugins for Unity, Unreal Engine, Godot and Roblox Studio, plus Blender, Maya, 3ds Max and Houdini, and sends print files to Bambu Studio and OrcaSlicer.",
-  "Is Acme Corp certified for security? SOC 2 and ISO 27001."
+  "Where does our data live? In US data centers. It never trains a model shared with other institutions.",
+  "Is Acme Corp audited? SOC 2 Type II and ISO 27001. We send the report and a completed SIG Lite under NDA.",
+  "Can examiners follow the decisions? Every alert carries a plain-language reason and a full decision log, and our model documentation follows model risk management guidance.",
+  "Does it work with our core? Acme Corp has connectors for Jack Henry SilverLake and Symitar, Fiserv DNA, FIS Horizon and Corelation KeyStone, plus Q2 and Alkami digital banking, FedNow and Zelle.",
+  "How long does it take? Most institutions are live in six to ten weeks.",
+  "Can we try it first? A 30-day shadow pilot runs beside your current tools and changes nothing for your customers or members.",
+  "What does it cost? Annual pricing is based on asset size. A person on our team sends a quote."
 ];
 const SENDER = {
-  name: "Revel",
-  address: "revel@[warmed outreach domain]",
-  signature: "Revel, Acme Corp's AI agent. A person on the Acme Corp team reads every reply.",
+  name: "Hannah",
+  address: "hannah@[warmed outreach domain]",
+  signature: "Hannah, Acme Corp's AI agent. A person on the Acme Corp team reads every reply.",
   postal: "Acme Corp, [physical mailing address]",
   optout: "Reply \"stop\" and I won't email you again."
 };
-const HANDOFF = { studio: "Jordan on our studio team", support: "the Acme Corp support team" };
-const RESTRICTED_COUNTRIES = /\b(united kingdom|uk|england|scotland|wales|northern ireland|ireland|australia|new zealand|germany|france|spain|italy|netherlands|sweden|denmark|finland|norway|poland|belgium|austria|portugal|czech|greece|eu)\b/i;
+const HANDOFF = { team: "Jordan on our banking team", support: "the Acme Corp support team" };
+const RESTRICTED_COUNTRIES = /\b(canada|mexico|united kingdom|uk|england|ireland|australia|new zealand|germany|france|spain|italy|netherlands|eu)\b/i;
+// Where research evidence comes from. "use" controls what the writing agent may do with it.
+const SOURCE_TYPES = [
+  { id: "callreport", name: "Call reports (FFIEC and NCUA 5300)", where: "cdr.ffiec.gov, ncua.gov", gives: "Total assets, efficiency ratio, net charge-offs and the peer medians the snapshot compares against", use: "cite" },
+  { id: "careers", name: "Careers pages", where: "Each institution's own site", gives: "Hiring triggers, core and digital-banking stack, team gaps", use: "cite" },
+  { id: "news", name: "Press releases and newsrooms", where: "Each institution's own site", gives: "Core conversions, FedNow and Zelle launches, new branches and products", use: "cite" },
+  { id: "alerts", name: "Customer and member security alerts", where: "Each institution's own site", gives: "Scams they're warning about right now", use: "cite" },
+  { id: "jobboards", name: "Job boards", where: "linkedin.com/jobs, indeed.com", gives: "Hiring triggers when the careers page is thin", use: "cite" },
+  { id: "earnings", name: "Earnings releases", where: "Investor-relations pages of public holding companies", gives: "Fraud losses and expense targets in management's own words", use: "cite" },
+  { id: "corevendor", name: "Core vendor client announcements", where: "jackhenry.com, fiserv.com, fisglobal.com", gives: "Which core an institution runs or is moving to", use: "cite" },
+  { id: "contacts", name: "Licensed contact data", where: "Your data provider", gives: "Name, title, business email and country", use: "contact" },
+  { id: "reviews", name: "Employee-review themes", where: "glassdoor.com", gives: "Pain themes such as alert backlogs and long hours", use: "angle" },
+  { id: "crm", name: "CRM and suppression list", where: "HubSpot", gives: "Customers, unsubscribes, past replies and competitor domains", use: "gate" }
+];
+const USE_LABEL = { cite: ["good", "Cited in emails"], contact: ["acc", "Contact details only"], angle: ["warn", "Shapes the angle, never quoted"], gate: ["bad", "Stop checks only"] };
 
 // =====================================================================
-// Example accounts (fictional; dates are set relative to today)
+// Worked examples (fictional; dates are set relative to today)
 // =====================================================================
 const DAY = 864e5;
 const isoDaysAgo = n => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
 const longDate = n => new Date(Date.now() - n * DAY).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const PH = { careers: "https://prairiehollow.example/careers/fraud-analyst", news: "https://prairiehollow.example/news/fednow", call: "https://cdr.ffiec.example/call-report/prairie-hollow-2026q3", about: "https://prairiehollow.example/about" };
+const TC = { careers: "https://tricountytcu.example/careers/security-engineer", alert: "https://tricountytcu.example/security/member-alert", call: "https://ncua.example/5300/tri-county-teachers-2026q3" };
 function examples() {
   return [
-    { id: "ex1", company: "Lanternfish Games", domain: "lanternfish.example", contact: "Dana Whitfield", title: "Art Director", email: "dana@lanternfish.example", country: "United States",
-      pain: "Four reviews from the last year mention crunch before milestones; three mention a small art team stretched across two projects.",
+    { id: "ex1", company: "Prairie Hollow Bank", domain: "prairiehollow.example", contact: "Laura Mendez", title: "Chief Financial Officer", email: "laura.mendez@prairiehollow.example", country: "United States",
+      pain: "Reviews from the last year mention long hours in deposit operations and a backlog of manual fraud-alert reviews.",
       sources: [
-        { url: "https://store.steampowered.example/app/tidewreck", text: `Tidewreck. A cozy pirate roguelite where you rebuild a sunken harbor town one shipwreck at a time. Hand-painted, stylized low-poly art. Coming to Early Access spring 2027. Developer: Lanternfish Games. Announced ${longDate(21)}.` },
-        { url: "https://lanternfish.example/careers/3d-environment-artist", text: `Posted ${longDate(12)}. 3D Environment Artist (6-month contract). We're looking for an artist to help us build out 40+ harbor props and modular dock pieces in our hand-painted style. You'll work in Blender and hand off to Unity (URP). Experience with texture atlases a plus.` },
-        { url: "https://lanternfish.example/about", text: "Lanternfish Games is a 24-person independent studio in Austin, Texas. We make warm, handcrafted games. Our first game, Saltmarsh, shipped in 2023." }
+        { url: PH.careers, text: `Posted ${longDate(11)}. Fraud Analyst II, Deposit Operations. Prairie Hollow Bank is adding a second fraud analyst as check fraud and P2P scam attempts rise. You'll work alerts from our Jack Henry SilverLake core and Q2 digital banking platform and help prepare for our FedNow launch.` },
+        { url: PH.news, text: `${longDate(26)}. Prairie Hollow Bank will begin sending and receiving instant payments through the FedNow Service in the first quarter of 2027, giving customers in eastern Iowa faster access to their money.` },
+        { url: PH.call, text: "Prairie Hollow Bank, Cedar Rapids, Iowa. Call report, September 30, 2026. Total assets: $1.84 billion. Efficiency ratio: 68.4%. Net charge-offs to average loans: 0.31%. Peer group median efficiency ratio (banks $1 billion to $3 billion): 61.2%. Peer group median net charge-offs: 0.18%." },
+        { url: PH.about, text: "Prairie Hollow Bank is a community bank founded in 1921, serving eastern Iowa from 14 branches." }
       ] },
-    { id: "ex2", company: "Kiln & Crane Prints", domain: "kilnandcrane.example", contact: "Marco Testa", title: "Owner", email: "marco@kilnandcrane.example", country: "United States", pain: "",
+    { id: "ex2", company: "Cedar Ridge Federal Credit Union", domain: "cedarridgefcu.example", contact: "Tom Becker", title: "Chief Information Officer", email: "tbecker@cedarridgefcu.example", country: "United States", pain: "",
       sources: [
-        { url: "https://www.etsy.example/shop/KilnAndCranePrints", text: `Kiln & Crane Prints. Resin-printed tabletop terrain and miniatures for D&D and wargaming. 2,140 sales. Shop announcement, updated ${longDate(9)}: Custom commissions are closed until January, we're backed up on sculpting. New ruined-temple terrain set dropping next month. We're a two-person shop in Columbus, Ohio. Every piece is sculpted by hand, by us. We don't sell AI-generated models and never will.` }
+        { url: "https://cedarridgefcu.example/news/fraud-monitoring", text: `${longDate(19)}. Cedar Ridge Federal Credit Union has signed a five-year agreement with Sentinel Ledger to provide real-time fraud monitoring across its Symitar core and digital banking channels. Cedar Ridge serves 64,000 members in western Montana.` }
       ] },
-    { id: "ex3", company: "Blue Hour Collective", domain: "bluehour.example", contact: "Sam Okafor", title: "Founder", email: "sam@bluehour.example", country: "United States", pain: "",
+    { id: "ex3", company: "Tri-County Teachers Credit Union", domain: "tricountytcu.example", contact: "Sam Okafor", title: "Chief Information Security Officer", email: "sokafor@tricountytcu.example", country: "United States", pain: "",
       sources: [
-        { url: "https://bluehour.example", text: "Blue Hour Collective is a six-person studio making AR try-on and 3D product visualization for direct-to-consumer home-goods brands on Shopify." },
-        { url: "https://bluehour.example/jobs/3d-generalist", text: `Posted ${longDate(18)}. Freelance 3D generalist, two-month project: model 60 home-goods SKUs (vases, lamps, small furniture) for web AR. Must deliver USDZ and GLB under 5 MB each.` }
+        { url: TC.careers, text: `Posted ${longDate(17)}. Information Security Engineer. Tri-County Teachers Credit Union is hiring its second security engineer to strengthen account-takeover defenses in our Alkami digital banking platform and Symitar core. Experience with fraud tooling and FFIEC guidance preferred.` },
+        { url: TC.alert, text: `Member security alert, ${longDate(9)}. We are seeing more calls and texts from people pretending to be credit union staff and asking for one-time passcodes. Tri-County will never ask for your passcode.` },
+        { url: TC.call, text: "Tri-County Teachers Credit Union, Fresno, California. NCUA call report (5300), September 30, 2026. Total assets: $2.6 billion. Members: 148,000. Net charge-offs to average loans: 0.62%. Peer median net charge-offs (credit unions $1 billion to $5 billion): 0.49%." }
       ] },
-    { id: "ex4", company: "Northgate Interactive", domain: "northgate.example", contact: "Ellie Shaw", title: "Lead Artist", email: "ellie@northgate.example", country: "United Kingdom", pain: "",
+    { id: "ex4", company: "Lakeshore Savings Bank", domain: "lakeshoresavings.example", contact: "Ellie Shaw", title: "Chief Information Officer", email: "eshaw@lakeshoresavings.example", country: "United States", pain: "",
       sources: [
-        { url: "https://northgate.example/careers", text: `Posted ${longDate(7)}. Northgate Interactive, a 40-person studio in Manchester, is hiring two 3D prop artists for our unannounced sci-fi shooter. Unreal Engine 5, Maya, Substance Painter.` }
+        { url: "https://lakeshoresavings.example/careers/core-analyst", text: `Posted ${longDate(6)}. Core Systems Analyst. Lakeshore Savings Bank, a $940 million savings bank in Erie, Pennsylvania, is hiring a Core Systems Analyst to support our conversion to Fiserv DNA in 2027 and the launch of Zelle for consumer customers.` }
       ] }
   ];
 }
 
-// Precomputed run for the second example: research finds a public anti-AI stance, so the agents stop before writing.
-function exampleRunKiln() {
-  const shop = "https://www.etsy.example/shop/KilnAndCranePrints";
-  return {
-    dossier: {
-      segment: "print_ecom", out_of_scope_reason: "",
-      team_size: { value: "2", source_url: shop },
-      what_they_make: "Resin-printed tabletop terrain and miniatures for D&D and wargaming",
-      art_style: "Hand-sculpted fantasy terrain and miniatures",
-      tool_stack: [],
-      trigger: { signal: "Custom commissions closed until January because sculpting is backed up; a new ruined-temple terrain set is due next month", date: isoDaysAgo(9), source_url: shop, fact_id: "F3" },
-      internal_pain: [],
-      target_persona: { id: "printshop", reason: "The owner of a two-person Etsy shop selling printed terrain matches the print and e-commerce persona." },
-      contact: { name: "Marco Testa", title: "Owner", email: "marco@kilnandcrane.example" },
-      ip_inventory: ["Kiln & Crane Prints logo", "Ruined-temple terrain set", "Their miniature and terrain sculpts"],
-      facts: [
-        { id: "F1", fact: "Sells resin-printed tabletop terrain and miniatures for D&D and wargaming", source_url: shop, quote: "Resin-printed tabletop terrain and miniatures for D&D and wargaming", confidence: 0.98 },
-        { id: "F2", fact: "2,140 sales on Etsy", source_url: shop, quote: "2,140 sales", confidence: 0.95 },
-        { id: "F3", fact: "Custom commissions closed until January because sculpting is backed up", source_url: shop, quote: "Custom commissions are closed until January, we're backed up on sculpting", confidence: 0.96 },
-        { id: "F4", fact: "Two-person shop in Columbus, Ohio", source_url: shop, quote: "We're a two-person shop in Columbus, Ohio", confidence: 0.97 },
-        { id: "F5", fact: "States publicly that it does not sell AI-generated models", source_url: shop, quote: "We don't sell AI-generated models and never will", confidence: 0.99 }
-      ],
-      disqualifiers: ["public_anti_ai_stance"]
-    }
-  };
-}
-
-// Precomputed run for the third example: a product-visual startup that gets a full dossier, sample and email.
-function exampleRunBlueHour() {
-  const home = "https://bluehour.example", job = "https://bluehour.example/jobs/3d-generalist";
-  return {
-    dossier: {
-      segment: "seg2", out_of_scope_reason: "",
-      team_size: { value: "6", source_url: home },
-      what_they_make: "AR try-on and 3D product visualization for direct-to-consumer home-goods brands on Shopify",
-      art_style: "Clean, true-to-scale product renders for web AR",
-      tool_stack: ["Shopify", "USDZ", "GLB"],
-      trigger: { signal: "Hiring a freelance 3D generalist to model 60 home-goods SKUs for web AR", date: isoDaysAgo(18), source_url: job, fact_id: "F2" },
-      internal_pain: [],
-      target_persona: { id: "david", reason: "The founder of a six-person product-visualization studio buying 3D assets for client storefronts matches the product-visual startup persona." },
-      contact: { name: "Sam Okafor", title: "Founder", email: "sam@bluehour.example" },
-      ip_inventory: ["Blue Hour Collective logo", "Client brands' products and product photos"],
-      facts: [
-        { id: "F1", fact: "Makes AR try-on and 3D product visualization for direct-to-consumer home-goods brands", source_url: home, quote: "making AR try-on and 3D product visualization for direct-to-consumer home-goods brands", confidence: 0.98 },
-        { id: "F2", fact: "Hiring a freelance 3D generalist for a two-month project", source_url: job, quote: "Freelance 3D generalist, two-month project", confidence: 0.97 },
-        { id: "F3", fact: "Needs 60 home-goods SKUs modeled for web AR: vases, lamps and small furniture", source_url: job, quote: "model 60 home-goods SKUs (vases, lamps, small furniture) for web AR", confidence: 0.97 },
-        { id: "F4", fact: "Each model must ship as USDZ and GLB under 5 MB", source_url: job, quote: "Must deliver USDZ and GLB under 5 MB each", confidence: 0.96 },
-        { id: "F5", fact: "Six-person studio", source_url: home, quote: "a six-person studio", confidence: 0.97 },
-        { id: "F6", fact: "Clients sell on Shopify", source_url: home, quote: "home-goods brands on Shopify", confidence: 0.95 }
-      ],
-      disqualifiers: []
-    },
-    email: {
-      subject: "Sixty home-goods SKUs for web AR, minus the wait",
-      body_sentences: [
-        { text: "Sam, Blue Hour puts a brand's vases and lamps in a shopper's own room before they buy.", sources: ["F1"] },
-        { text: "Your job post lists 60 SKUs, each due as USDZ and GLB under 5 MB.", sources: ["F3", "F4"] },
-        { text: "That's two months of modeling before your clients see their products in AR.", sources: ["F2", "PERSONA"] },
-        { text: "Acme Corp hands you the base mesh in minutes, and your team finishes it in the tools it already uses.", sources: ["L1"] },
-        { text: "Paid plans include full commercial use, so every model is yours to ship to clients.", sources: ["P6"] },
-        { text: "I've already written the prompt for a ceramic table lamp, in a clean product-render style: {PROMPT_LINK}", sources: ["F3"] },
-        { text: "Credits are set aside, so it costs nothing to run.", sources: ["L4"] }
-      ],
-      cta_type: "open_prefilled_prompt", variant: "agentic"
-    },
-    asset: {
-      mode: "A", concept: "A ceramic table lamp with a linen drum shade",
-      why: "Lamps are one of the three product types on their job post, and a generic lamp names nothing from their clients' catalogs.",
-      prompt_used: "Ceramic table lamp with a matte speckled glaze base and a linen drum shade, clean product-render style, true-to-scale proportions, PBR materials, optimized for web AR",
-      format: "GLB", poly_target: 20000
-    }
-  };
-}
-
-// Precomputed run for the first example, so the page opens with a finished dossier.
+// Finished run for Prairie Hollow: a CFO email with a peer snapshot.
 function exampleRun() {
   return {
     dossier: {
-      segment: "seg3", out_of_scope_reason: "",
-      team_size: { value: "24", source_url: "https://lanternfish.example/about" },
-      what_they_make: "Tidewreck, a cozy pirate roguelite about rebuilding a sunken harbor town",
-      art_style: "Hand-painted, stylized low-poly",
-      tool_stack: ["Blender", "Unity (URP)"],
-      trigger: { signal: "Hiring a contract 3D environment artist for 40+ harbor props and modular dock pieces", date: isoDaysAgo(12), source_url: "https://lanternfish.example/careers/3d-environment-artist", fact_id: "F3" },
-      internal_pain: ["Crunch before milestones", "Small art team stretched across two projects"],
-      target_persona: { id: "marcus", reason: "The contact is the art director at a 24-person studio hiring for a prop backlog, which matches the champion persona. First touch goes to the champion, not the studio head." },
-      contact: { name: "Dana Whitfield", title: "Art Director", email: "dana@lanternfish.example" },
-      ip_inventory: ["Tidewreck", "Saltmarsh", "Lanternfish Games logo", "Tidewreck's harbor town and ships"],
+      segment: "community_bank", out_of_scope_reason: "",
+      assets: { value: "$1.84 billion", source_url: PH.call },
+      what_they_do: "Community bank serving eastern Iowa from 14 branches",
+      core_stack: ["Jack Henry SilverLake", "Q2 digital banking", "FedNow (from Q1 2027)"],
+      trigger: { signal: "Hiring a second fraud analyst as check fraud and P2P scam attempts rise", date: isoDaysAgo(11), source_url: PH.careers, fact_id: "F1" },
+      internal_pain: ["Long hours in deposit operations", "Backlog of manual fraud-alert reviews"],
+      target_persona: { id: "cfo", reason: "The contact is the CFO, and the call report puts the efficiency ratio and charge-offs above the peer median, which is the CFO's scorecard." },
+      contact: { name: "Laura Mendez", title: "Chief Financial Officer", email: "laura.mendez@prairiehollow.example" },
+      do_not_mention: ["Employee reviews or staffing levels", "Any customer, account or complaint", "Any security incident"],
       facts: [
-        { id: "F1", fact: "Tidewreck is a cozy pirate roguelite about rebuilding a sunken harbor town", source_url: "https://store.steampowered.example/app/tidewreck", quote: "A cozy pirate roguelite where you rebuild a sunken harbor town", confidence: 0.98 },
-        { id: "F2", fact: "Art style is hand-painted, stylized low-poly", source_url: "https://store.steampowered.example/app/tidewreck", quote: "Hand-painted, stylized low-poly art", confidence: 0.98 },
-        { id: "F3", fact: "Hiring a 6-month contract artist for 40+ harbor props and modular dock pieces", source_url: "https://lanternfish.example/careers/3d-environment-artist", quote: "build out 40+ harbor props and modular dock pieces", confidence: 0.97 },
-        { id: "F4", fact: "Pipeline runs from Blender into Unity URP", source_url: "https://lanternfish.example/careers/3d-environment-artist", quote: "You'll work in Blender and hand off to Unity (URP)", confidence: 0.95 },
-        { id: "F5", fact: "Early Access planned for spring 2027", source_url: "https://store.steampowered.example/app/tidewreck", quote: "Coming to Early Access spring 2027", confidence: 0.95 },
-        { id: "F6", fact: "24-person independent studio in Austin, Texas", source_url: "https://lanternfish.example/about", quote: "a 24-person independent studio in Austin, Texas", confidence: 0.97 }
+        { id: "F1", fact: "Hiring a second fraud analyst as check fraud and P2P scam attempts rise", source_url: PH.careers, quote: "adding a second fraud analyst as check fraud and P2P scam attempts rise", confidence: 0.97 },
+        { id: "F2", fact: "Fraud alerts come from a Jack Henry SilverLake core and Q2 digital banking", source_url: PH.careers, quote: "work alerts from our Jack Henry SilverLake core and Q2 digital banking platform", confidence: 0.96 },
+        { id: "F3", fact: "Launching FedNow instant payments in the first quarter of 2027", source_url: PH.news, quote: "sending and receiving instant payments through the FedNow Service in the first quarter of 2027", confidence: 0.97 },
+        { id: "F4", fact: "Total assets of $1.84 billion", source_url: PH.call, quote: "Total assets: $1.84 billion", confidence: 0.99 },
+        { id: "F5", fact: "Efficiency ratio of 68.4%", source_url: PH.call, quote: "Efficiency ratio: 68.4%", confidence: 0.99 },
+        { id: "F6", fact: "Peer median efficiency ratio of 61.2% for banks $1 billion to $3 billion", source_url: PH.call, quote: "Peer group median efficiency ratio (banks $1 billion to $3 billion): 61.2%", confidence: 0.98 },
+        { id: "F7", fact: "Net charge-offs of 0.31% of average loans", source_url: PH.call, quote: "Net charge-offs to average loans: 0.31%", confidence: 0.99 },
+        { id: "F8", fact: "Peer median net charge-offs of 0.18%", source_url: PH.call, quote: "Peer group median net charge-offs: 0.18%", confidence: 0.98 },
+        { id: "F9", fact: "Serves eastern Iowa from 14 branches", source_url: PH.about, quote: "serving eastern Iowa from 14 branches", confidence: 0.97 }
       ],
       disqualifiers: []
     },
     email: {
-      subject: "Tidewreck's harbor, minus the 40-prop backlog",
+      subject: "Prairie Hollow's FedNow launch and the fraud queue",
       body_sentences: [
-        { text: "Dana, Tidewreck already has the hard part: a hand-painted look people will know from one screenshot.", sources: ["F1", "F2"] },
-        { text: "Your job post says the harbor still needs 40+ props and modular dock pieces.", sources: ["F3"] },
-        { text: "That's a long queue standing between your team and the hero work only they can do.", sources: ["F3", "PERSONA"] },
-        { text: "Acme Corp hands you the base mesh in minutes, and its Blender and Unity plugins drop it straight into the pipeline you already run.", sources: ["L1", "I-BLENDER", "I-UNITY", "F4"] },
-        { text: "Thorns Tavern cut its cost per asset by 80% working this way.", sources: ["P2"] },
-        { text: "I've already written the prompt for your first dock piece, in your style: {PROMPT_LINK}", sources: ["F2", "F3"] },
-        { text: "Credits are set aside, so it costs nothing to run, and what you make stays private to your workspace.", sources: ["L4", "PERSONA"] }
+        { text: "Laura, bringing instant payments to eastern Iowa in the first quarter says a lot about how Prairie Hollow treats its customers.", sources: ["F3", "F9"] },
+        { text: "Your careers page ties a second fraud analyst to rising check fraud and P2P scams.", sources: ["F1"] },
+        { text: "Instant payments give that team seconds, not days, to stop a scam before the money is gone.", sources: ["F3", "PERSONA"] },
+        { text: "Acme Corp scores every payment in real time through a connector for the Jack Henry SilverLake core you already run, and each alert explains itself in plain language.", sources: ["I-SILVERLAKE", "F2", "L2"] },
+        { text: "Northfield Community Bank cut its fraud losses 41% in the first year.", sources: ["P1"] },
+        { text: "I've put Prairie Hollow's public call report next to peer banks your size on one page: {SNAPSHOT_LINK}", sources: ["F4", "F5", "F6"] },
+        { text: "A 30-day shadow pilot can show results before any contract.", sources: ["PERSONA"] }
       ],
-      cta_type: "open_prefilled_prompt", variant: "agentic"
+      cta_type: "benchmark_snapshot", variant: "agentic"
     },
     asset: {
-      mode: "A", concept: "A modular wooden dock section with mooring posts",
-      why: "It's the exact asset type on their job post, in their style, with nothing of theirs named.",
-      prompt_used: "Modular wooden dock section with weathered planks, two rope-wrapped mooring posts and an iron lantern hook, stylized low-poly, hand-painted textures, warm palette, game-ready prop that tiles end to end",
-      format: "FBX", poly_target: 8000
+      headline: "Prairie Hollow Bank against banks $1 billion to $3 billion",
+      why: "The CFO owns the efficiency ratio and charge-offs, and the bank's own call report shows both alongside the peer median.",
+      peer_group: "Banks $1 billion to $3 billion, FFIEC peer median",
+      rows: [
+        { label: "Efficiency ratio", value: "68.4%", peer: "61.2%", sources: ["F5", "F6"] },
+        { label: "Net charge-offs to average loans", value: "0.31%", peer: "0.18%", sources: ["F7", "F8"] },
+        { label: "Total assets", value: "$1.84 billion", peer: "$1 billion to $3 billion", sources: ["F4"] }
+      ]
     }
   };
 }
 
+// Finished run for Cedar Ridge: research finds a new five-year contract with a competitor, so it stops.
+function exampleRunCedar() {
+  const u = "https://cedarridgefcu.example/news/fraud-monitoring";
+  return {
+    dossier: {
+      segment: "credit_union", out_of_scope_reason: "",
+      assets: { value: "", source_url: "" },
+      what_they_do: "Federal credit union serving 64,000 members in western Montana",
+      core_stack: ["Jack Henry Symitar"],
+      trigger: { signal: "Signed a five-year fraud-monitoring agreement with a competitor", date: isoDaysAgo(19), source_url: u, fact_id: "F1" },
+      internal_pain: [],
+      target_persona: { id: "cio", reason: "The contact is the CIO, who owns the core and the fraud-monitoring rollout." },
+      contact: { name: "Tom Becker", title: "Chief Information Officer", email: "tbecker@cedarridgefcu.example" },
+      do_not_mention: ["Their new vendor", "Any member or account"],
+      facts: [
+        { id: "F1", fact: "Signed a five-year real-time fraud-monitoring agreement with Sentinel Ledger", source_url: u, quote: "signed a five-year agreement with Sentinel Ledger to provide real-time fraud monitoring", confidence: 0.99 },
+        { id: "F2", fact: "Runs a Symitar core", source_url: u, quote: "across its Symitar core and digital banking channels", confidence: 0.95 },
+        { id: "F3", fact: "Serves 64,000 members in western Montana", source_url: u, quote: "serves 64,000 members in western Montana", confidence: 0.97 }
+      ],
+      disqualifiers: ["recent_competitor_contract"]
+    }
+  };
+}
+
+// Finished run for Tri-County: a CISO email.
+function exampleRunTriCounty() {
+  return {
+    dossier: {
+      segment: "credit_union", out_of_scope_reason: "",
+      assets: { value: "$2.6 billion", source_url: TC.call },
+      what_they_do: "Credit union serving 148,000 members from Fresno, California",
+      core_stack: ["Jack Henry Symitar", "Alkami digital banking"],
+      trigger: { signal: "Posted a member alert about impersonators asking for one-time passcodes", date: isoDaysAgo(9), source_url: TC.alert, fact_id: "F3" },
+      internal_pain: [],
+      target_persona: { id: "ciso", reason: "The contact is the CISO, who is hiring for account-takeover defense, the problem the member alert describes." },
+      contact: { name: "Sam Okafor", title: "Chief Information Security Officer", email: "sokafor@tricountytcu.example" },
+      do_not_mention: ["Any member, account or loss", "Any security incident", "Employee reviews"],
+      facts: [
+        { id: "F1", fact: "Hiring a second security engineer to strengthen account-takeover defenses", source_url: TC.careers, quote: "hiring its second security engineer to strengthen account-takeover defenses", confidence: 0.97 },
+        { id: "F2", fact: "Runs Alkami digital banking on a Symitar core", source_url: TC.careers, quote: "our Alkami digital banking platform and Symitar core", confidence: 0.96 },
+        { id: "F3", fact: "Warned members about impersonators asking for one-time passcodes", source_url: TC.alert, quote: "people pretending to be credit union staff and asking for one-time passcodes", confidence: 0.98 },
+        { id: "F4", fact: "Total assets of $2.6 billion", source_url: TC.call, quote: "Total assets: $2.6 billion", confidence: 0.99 },
+        { id: "F5", fact: "148,000 members", source_url: TC.call, quote: "Members: 148,000", confidence: 0.99 },
+        { id: "F6", fact: "Net charge-offs of 0.62% of average loans", source_url: TC.call, quote: "Net charge-offs to average loans: 0.62%", confidence: 0.99 },
+        { id: "F7", fact: "Peer median net charge-offs of 0.49% for credit unions $1 billion to $5 billion", source_url: TC.call, quote: "Peer median net charge-offs (credit unions $1 billion to $5 billion): 0.49%", confidence: 0.98 }
+      ],
+      disqualifiers: []
+    },
+    email: {
+      subject: "Tri-County's passcode warning and what comes next",
+      body_sentences: [
+        { text: "Sam, telling 148,000 members exactly what Tri-County will never ask for is the kind of plain warning that keeps their trust.", sources: ["F3", "F5"] },
+        { text: "Your security engineer posting puts account-takeover defense in Alkami and Symitar at the top of the list.", sources: ["F1", "F2"] },
+        { text: "These scams get a real member to hand over the code, so the login itself looks clean.", sources: ["PERSONA"] },
+        { text: "Acme Corp's connectors for Symitar and Alkami score each login and payment as it happens, and every alert carries a reason your examiners can read.", sources: ["I-SYMITAR", "I-ALKAMI", "P5"] },
+        { text: "We'll send our SOC 2 Type II report and a completed SIG Lite before any call.", sources: ["L3", "P4"] },
+        { text: "I've also put Tri-County's public 5300 data next to peer credit unions on one page: {SNAPSHOT_LINK}", sources: ["F4", "F6", "F7"] }
+      ],
+      cta_type: "security_packet", variant: "agentic"
+    },
+    rewrites: 1,
+    firstDraftFailures: ["Subject is 11 words (6 to 9)"],
+    asset: {
+      headline: "Tri-County Teachers Credit Union against credit unions $1 billion to $5 billion",
+      why: "Charge-offs are the one loss figure in the public 5300 data, and a CISO can take this page to the CFO.",
+      peer_group: "Credit unions $1 billion to $5 billion, NCUA peer median",
+      rows: [
+        { label: "Net charge-offs to average loans", value: "0.62%", peer: "0.49%", sources: ["F6", "F7"] },
+        { label: "Total assets", value: "$2.6 billion", peer: "$1 billion to $5 billion", sources: ["F4"] },
+        { label: "Members", value: "148,000", peer: "Not compared", sources: ["F5"] }
+      ]
+    }
+  };
+}
+</script>
+
+<script>
+"use strict";
 // =====================================================================
 // Prompts (each agent is its own prompt with a strict JSON schema)
 // =====================================================================
 const today = () => new Date().toISOString().slice(0, 10);
-const personaTable = () => PERSONAS.map(p => `- ${p.id} | ${p.name} (${p.seg}) | ${p.role} | signals: ${p.signals} | lead angle: ${p.angle} | pride: "${p.pride}" | trust: ${p.trust} | first CTA: ${p.cta}${p.cold ? "" : " | NOT for cold first touch"}`).join("\n");
+const personaTable = () => PERSONAS.map(p => `- ${p.id} | ${p.name} (${p.title}) | ${p.role} | signals: ${p.signals} | lead angle: ${p.angle} | pride: "${p.pride}" | trust: ${p.trust} | first CTA: ${p.cta}${p.cold ? "" : " | NOT for cold first touch"}`).join("\n");
+const watchedList = () => (typeof watched !== "undefined" && watched.length) ? watched.map(w => `- ${w.site}: ${w.signal}${w.note ? " (" + w.note + ")" : ""}`).join("\n") : "none added";
 
 const PROMPTS = {
-  research: a => `You are Agent 1, the research agent for Acme Corp's outbound pilot. Turn the sources below into a sourced dossier. Today is ${today()}.
+  research: a => `You are Agent 1, the research agent for Acme Corp's outbound pilot. Acme Corp sells an AI fraud and risk platform to community banks and credit unions. Turn the sources below into a sourced dossier. Today is ${today()}.
 
-ACCOUNT
-Company: ${a.company} (${a.domain || "no domain given"})
+INSTITUTION
+Name: ${a.company} (${a.domain || "no domain given"})
 Contact from licensed data provider: ${a.contact || "unknown"}, ${a.title || "title unknown"}, ${a.email || "no email"}, country: ${a.country || "unknown"}
 
 SOURCES (the only evidence you may use; cite by URL)
 ${a.sources.map((s, i) => `[S${i + 1}] ${s.url}\n"""\n${s.text}\n"""`).join("\n\n")}
+
+SITES THE TEAM WATCHES (if a source above comes from one of these, treat it as that kind of signal)
+${watchedList()}
 
 EMPLOYEE-REVIEW THEMES (shape the angle only; never quote, never cite to the prospect)
 ${a.pain || "none provided"}
@@ -467,30 +558,31 @@ PERSONA TABLE (pick exactly one target_persona by id)
 ${personaTable()}
 
 RULES
-1. Every fact has a source_url from the list above and a quote copied word for word from that source (4 to 20 words). No fact without a URL. No inference stated as fact: "hiring two environment artists" needs the job post; "must be behind on props" does not go in.
-2. segment is "seg2" (solo commercial devs, freelance 3D artists, agent builders, product-visual startups), "seg3" (game studios of 10 to 200 people), "print_ecom" (sells 3D-printed or 3D-visualized products), or "out_of_scope".
-3. Disqualifiers (list every one that applies): "existing_customer", "over_200_route_to_abs", "school_student_or_minor", "competitor_employee", "public_anti_ai_stance", "restricted_region" (contact or company outside the United States during the pilot), "hobby_under_10".
-4. trigger is the most recent dated signal (job post, announcement, store update) with its date as YYYY-MM-DD. If no date is stated, leave date empty.
-5. ip_inventory lists the prospect's own characters, game titles, products, logos and named art. These are DO NOT GENERATE.
+1. Every fact has a source_url from the list above and a quote copied word for word from that source (4 to 20 words). No fact without a URL. No inference stated as fact: "hiring a fraud analyst" needs the job post; "must be losing money to fraud" does not go in.
+2. segment is "community_bank", "credit_union" or "out_of_scope".
+3. Disqualifiers (list every one that applies): "existing_customer", "over_10b_route_to_enterprise" (total assets over $10 billion), "under_500m" (total assets under $500 million), "competitor_employee", "recent_competitor_contract" (signed with a fraud or risk vendor in the last 12 months), "active_enforcement_action" (a public consent order or enforcement action; a person decides whether to reach out at all), "restricted_region" (contact or institution outside the United States).
+4. trigger is the most recent dated signal (job post, press release, member alert, call report) with its date as YYYY-MM-DD. If no date is stated, leave date empty.
+5. do_not_mention lists topics the email must never raise: any security incident, enforcement action, layoffs, named customers or members, and anything from employee reviews.
 6. internal_pain is a list of short themes from the employee-review notes only, never quotes. Empty if none.
-7. Business role only. No personal-life details. Drop facts older than 12 months unless they describe the company itself.
-8. Studio heads and other economic buyers are never the cold first touch; if the contact is one, say so in target_persona.reason and pick them anyway so a person can reroute.
+7. Business role only. No personal-life details. Drop facts older than 12 months unless they describe the institution itself.
+8. The CEO or president is never the cold first touch; if the contact is one, say so in target_persona.reason and pick them anyway so a person can reroute.
 
 Reply with only JSON:
-{"segment":"seg3","out_of_scope_reason":"","team_size":{"value":"","source_url":""},"what_they_make":"","art_style":"","tool_stack":[],"trigger":{"signal":"","date":"","source_url":"","fact_id":"F1"},"internal_pain":[],"target_persona":{"id":"","reason":""},"contact":{"name":"","title":"","email":""},"ip_inventory":[],"facts":[{"id":"F1","fact":"","source_url":"","quote":"","confidence":0.9}],"disqualifiers":[]}`,
+{"segment":"community_bank","out_of_scope_reason":"","assets":{"value":"","source_url":""},"what_they_do":"","core_stack":[],"trigger":{"signal":"","date":"","source_url":"","fact_id":"F1"},"internal_pain":[],"target_persona":{"id":"","reason":""},"contact":{"name":"","title":"","email":""},"do_not_mention":[],"facts":[{"id":"F1","fact":"","source_url":"","quote":"","confidence":0.9}],"disqualifiers":[]}`,
 
   writing: (a, d, asset, feedback) => {
     const p = PERSONAS.find(x => x.id === d.target_persona.id) || PERSONAS[0];
-    return `You are Agent 2, the writing agent. Write touch 1 of a cold email from Revel, Acme Corp's AI agent, to one person. Revel never claims to be human.
+    const m = matchIntegrations(d);
+    return `You are Agent 2, the writing agent. Write touch 1 of a cold email from Hannah, Acme Corp's AI agent, to one bank or credit union executive. Hannah never claims to be human.
 
 RECIPIENT: ${d.contact.name || "there"}, ${d.contact.title || ""} at ${a.company}
 PERSONA: ${p.name}. Lead angle: ${p.angle}. Pride toehold: "${p.pride}". Trust line: ${p.trust}. First CTA: ${p.cta}.
-${p.id === "priya" ? "This is an artist: send the certification invite only. Never pitch cost savings.\n" : ""}
+
 DOSSIER FACTS (cite by id)
 ${d.facts.map(f => `${f.id}: ${f.fact} (${f.source_url})`).join("\n")}
 Trigger: ${d.trigger.signal}
 Internal themes (shape the angle; never mention them or where they came from): ${(d.internal_pain || []).join("; ") || "none"}
-Do not name or describe generating anything from: ${(d.ip_inventory || []).join(", ")}
+Never mention: ${(d.do_not_mention || []).join(", ")}
 
 APPROVED PROOF POINTS (cite by id; pick the one that fits this persona)
 ${PROOF.map(x => `${x.id}: ${x.text} (use for: ${x.use})`).join("\n")}
@@ -498,60 +590,53 @@ APPROVED LINES (cite by id)
 ${LINES.map(x => `${x.id}: ${x.text}`).join("\n")}
 Persona lines above may be cited as "PERSONA".
 
-ACME CORP INTEGRATIONS FOR THE TOOLS THEY NAME (cite by id)
-${(() => { const m = matchIntegrations(d); return m.length ? m.map(i => `${i.id}: ${i.line} (${i.name}, ${i.kind})`).join("\n") + (m.some(i => i.kind === "engine") ? "\nThey hire for or build in a game engine. One sentence MUST tie Acme Corp to that engine by name through its plugin, cited to its id, as part of the cure: the asset lands in the engine they already use, no import step. Name their DCC tool too if it fits in the same sentence." : "") : "None of their named tools has a Acme Corp integration. Do not claim one."; })()}
+ACME CORP CONNECTORS FOR THE SYSTEMS THEY NAME (cite by id)
+${m.length ? m.map(i => `${i.id}: ${i.line} (${i.name}, ${i.kind})`).join("\n") + (m.some(i => i.kind === "core") ? "\nThey name their core. One sentence MUST name Acme Corp's connector for that core, cited to its id: the fraud scoring runs inside the core they already run, no conversion." : "") : "None of their named systems has an Acme Corp connector. Do not claim one."}
 
-PREFILLED PROMPT: ${asset && asset.concept ? `Revel has already written a Acme Corp prompt for "${asset.concept}" in their style. The placeholder {PROMPT_LINK} opens Acme Corp with that prompt loaded.` : "None this time. Use the sketch-to-model invite as the CTA instead and do not use {PROMPT_LINK}."}
+PEER SNAPSHOT: ${asset && asset.rows ? `Hannah has built a one-page snapshot, "${asset.headline}", from public call report data only. The placeholder {SNAPSHOT_LINK} opens it.` : "None this time. Offer the persona's first CTA instead and do not use {SNAPSHOT_LINK}."}
 
 THE JOB OF THIS EMAIL
-Cut through an inbox full of vendor pitches. The reader is the main character of this story and Acme Corp is the assistant who clears their path. Three things must land:
-1. Ego: open on THEM. Name something real they built or announced (a cited fact) and say what it shows about their taste or ambition. Make them feel seen by someone who looked at the work. Use the persona's pride toehold.
-2. Pain, then cure: name the visible pain the facts point to (a backlog, a hiring gap, a launch date, a commission queue) in concrete terms and what it keeps them from. Then show how Acme Corp removes it, in the persona's lead angle, with one approved proof point. The internal themes may sharpen which pain you pick; never mention them.
-3. The link: tell them the prompt for their first asset is already written in their style, and give {PROMPT_LINK} as the single call to action. The work is theirs from the first click.
-Then one short trust line from the persona's trust column, and that credits are set aside (L4).
+Cut through an inbox full of vendor pitches. The reader is the main character; Acme Corp is the assistant that clears their path. Three things must land:
+1. Respect: open on THEM. Name something real they did or announced (a cited fact) and say what it shows about how they run the institution. Use the persona's pride toehold.
+2. Pain, then cure: name the visible pressure the facts point to (a hiring post, instant payments, a scam warning, a ratio above peers) in concrete terms, then show how Acme Corp relieves it in the persona's lead angle, with one approved proof point.
+3. The link: offer the snapshot with {SNAPSHOT_LINK} as the single call to action.
+Then one short trust line from the persona's trust column.
 
 CRAFT
-- Subject: 6 to 9 words, about their work and their pain, never about Acme Corp. Make it specific enough that it could only be for them.
-- Short sentences. Concrete nouns from their world (props, dock pieces, terrain, SKUs). Verbs over adjectives. Rhythm: vary sentence length; land one short line.
-- Sound like a sharp peer who looked closely, not a vendor. No "I hope", "just", "quick question", "reaching out", "leverage", "solution", "streamline".
-- Confident and warm, never breathless: no exclamation points, no emoji, no hype adjectives. Energy comes from specifics.
-- Code scores every draft for spam-filter triggers and fails it at 5 out of 10. Avoid sales and urgency phrases (act now, limited time, click here, special offer), guarantees, money talk, prices or discounts, all-caps words other than standard acronyms, and a Re: or Fwd: subject.
+- Subject: 6 to 9 words, about their institution and their pressure, never about Acme Corp.
+- Short sentences. Concrete nouns from banking (charge-offs, alerts, the core, instant payments). Verbs over adjectives.
+- Sound like a sharp peer who read their call report, not a vendor. No "I hope", "just", "quick question", "reaching out", "leverage", "solution", "streamline".
+- No exclamation points, no emoji, no hype adjectives. Never call their numbers bad; set them beside peers and let the reader judge.
+- Code scores every draft for spam-filter triggers and fails it at 5 out of 10. Avoid urgency and sales phrases, guarantees, prices, all-caps words other than standard acronyms, and a Re: or Fwd: subject.
 
 RULES
-- Under 120 words in the body, not counting the link. Plain text. {PROMPT_LINK} appears exactly once, at the end of the sentence that offers it. No other links.
-- An opinion about their work (what it shows about their taste) needs no source but must not state a fact; any fact needs a source.
-- Never claim to have generated anything from their IP. Never use "replace", "headcount" or "faster than your artists". No user counts, ratings, the blind test, or competitor names.
-- Promise "base mesh in minutes, finished in your tools", never one-click final assets.
-- Every sentence with a factual claim lists its sources (fact ids, proof ids, line ids or "PERSONA"). A sentence you cannot source does not go in. Greetings and the CTA can have empty sources.
+- Under 120 words in the body, not counting the link. Plain text. {SNAPSHOT_LINK} appears exactly once if a snapshot exists. No other links.
+- Never claim to stop all fraud, never claim regulator approval, never mention an incident or enforcement action, never talk about cutting staff, never name a competitor.
+- Every sentence with a factual claim lists its sources (fact ids, proof ids, line ids, connector ids or "PERSONA"). A sentence you cannot source does not go in.
 - No signature, address or opt-out; code adds them.
 ${feedback ? `\nYOUR LAST DRAFT FAILED THESE CHECKS. Fix every one:\n${feedback}\n` : ""}
 Reply with only JSON:
-{"subject":"","body_sentences":[{"text":"","sources":["F1"]}],"cta_type":"open_prefilled_prompt","variant":"agentic"}`;
+{"subject":"","body_sentences":[{"text":"","sources":["F1"]}],"cta_type":"benchmark_snapshot","variant":"agentic"}`;
   },
 
-  asset: (a, d) => `You are Agent 3, the asset agent, in Mode A (cold, no consent). Write the Acme Corp Text to 3D prompt for the first asset this prospect actually needs. It is used twice: Acme Corp pre-generates a preview, and the email links them to Acme Corp with this prompt already loaded so they run it themselves. Pick the asset type their trigger names (a dock piece from a prop job post, a terrain tile from a print shop's new set, a lamp from a product SKU list), described generically in their style.
+  asset: (a, d) => `You are Agent 3, the snapshot agent. Build a one-page peer snapshot for ${a.company} from public call report facts only. The email links to it.
 
-TRIGGER: ${d.trigger && d.trigger.signal}
-
-WHAT THEY MAKE: ${d.what_they_make}
-ART STYLE: ${d.art_style}
-TOOL STACK: ${(d.tool_stack || []).join(", ") || "unknown"}
-SEGMENT: ${d.segment}
-DO NOT GENERATE (blocklist): ${(d.ip_inventory || []).join(", ")}
+FACTS (only these; cite by id)
+${d.facts.map(f => `${f.id}: ${f.fact}`).join("\n")}
+PERSONA: ${d.target_persona && d.target_persona.id}
+NEVER MENTION: ${(d.do_not_mention || []).join(", ")}
 
 RULES
-1. The asset type they need, as a generic object: "modular wooden dock section", not their named location; "ruined temple column terrain tile", not their product name. If the trigger names no asset, pick a generic object in their genre.
-2. The prompt may describe a style. It may never name or describe anything on the blocklist, and must make sense to someone who has never heard of the company.
-3. Under 400 characters; concrete about shape, materials, style and use.
-4. format: FBX or GLB for game engines, GLB or USDZ for web and AR, STL or 3MF for print. poly_target: a sensible budget for their stack (props 3,000 to 15,000 triangles; web AR under 5 MB; print can be higher and must be watertight).
-5. Never pick characters or anything with faces or hands; those are where accuracy complaints cluster.
+1. Two to four rows. Each row is a metric the persona owns, the institution's value and the peer median, each cited to a fact id. If no peer median is in the facts, write "Not compared".
+2. The headline names the institution and the peer group. It never judges ("behind", "problem", "worse", "at risk").
+3. No customer or member data, no estimates of their fraud losses, no numbers that aren't in a fact.
 
 Reply with only JSON:
-{"concept":"","why":"","prompt_used":"","format":"FBX","poly_target":8000}`,
+{"headline":"","why":"","peer_group":"","rows":[{"label":"","value":"","peer":"","sources":["F1"]}]}`,
 
-  reply: (reply, a, d, sentEmail) => `You are Agent 4, the reply agent. You write as Revel, Acme Corp's AI agent, from the same address as the first email. Sort one inbound reply into exactly one category and draft Revel's response. You never negotiate, argue, or answer outside the approved FAQ.
+  reply: (reply, a, d, sentEmail) => `You are Agent 4, the reply agent. You write as Hannah, Acme Corp's AI agent, from the same address as the first email. Sort one inbound reply into exactly one category and draft Hannah's response. You never negotiate, argue, or answer outside the approved FAQ.
 
-ACCOUNT: ${a ? `${a.company}; contact ${d ? d.contact.name : a.contact}, ${d ? d.contact.title : a.title}` : "unknown"}
+INSTITUTION: ${a ? `${a.company}; contact ${d ? d.contact.name : a.contact}, ${d ? d.contact.title : a.title}` : "unknown"}
 FIRST EMAIL WE SENT:
 ${sentEmail || "not available"}
 
@@ -561,116 +646,246 @@ ${reply}
 """
 
 CATEGORIES AND ACTIONS
-- sketch_submitted: they sent a sketch or photo. Check whether the reply grants permission to generate from it ("permission_confirmed": true only if they clearly said yes or asked us to make it). If confirmed, the asset agent runs Mode B and Revel sends the private link; a human reviews before it goes. If not confirmed, ask for permission in one sentence.
-- interested: book a call or offer a Studio trial; log an opportunity; hand to ${HANDOFF.studio} within one business day.
+- interested: book a call or a shadow pilot; log an opportunity; hand to ${HANDOFF.team} within one business day.
 - faq_question: answer only from the approved FAQ.
-- outside_faq: pricing exceptions, indemnity, security questionnaires, legal terms. Acknowledge and hand to ${HANDOFF.studio}.
-- not_now: stop the sequence, move to the certification nurture track, set a 90-day check (or the date they give).
+- security_review: they want the SOC 2 report, a questionnaire or an NDA. Acknowledge and hand to ${HANDOFF.team}, who sends documents under NDA.
+- outside_faq: pricing, contract terms, indemnity, anything legal. Acknowledge and hand to ${HANDOFF.team}.
+- data_offered: they offer to send their own data (alert exports, transaction files). Never accept customer or member data by email. Thank them and hand to ${HANDOFF.team}, who sets up an NDA and a secure transfer.
+- vendor_locked: they just signed with another vendor. One polite close, set a check-in for 11 months before renewal, stop the sequence.
+- not_now: stop the sequence, set a check-in for the date they give (or 90 days).
 - wrong_person: thank them, create the new contact, restart research for that person.
-- anti_ai: one polite close, suppress the domain, log as a listening signal. Never argue.
-- existing_user_support: a billing or support issue from a current user. Route to ${HANDOFF.support} with the thread; no sales follow-up.
+- existing_customer_support: a current customer with a support issue. Route to ${HANDOFF.support}; no sales follow-up.
 - unsubscribe_legal: remove me, a complaint, or a legal threat. Suppress immediately across all domains; no reply except a legal complaint, which goes to a human.
-Out-of-office replies: category "out_of_office", pause and resume after the return date.
+- out_of_office: pause and resume after the return date.
 
 APPROVED FAQ
 ${FAQ.map(f => "- " + f).join("\n")}
 
 RULES FOR THE DRAFT
-- Under 90 words, plain text, no exclamation points. Revel never claims to be human; if asked, it says "Yes, I'm an AI agent."
-- When handing to a person, Revel introduces them by name and steps out: "I'm handing you to ${HANDOFF.studio}, who'll reply today."
-- Never imply support speed Acme Corp doesn't deliver; if a same-day answer isn't possible, say when a person will reply.
-- If they shared their own art, say it stays theirs, stays private, and isn't used for training.
+- Under 90 words, plain text, no exclamation points. Hannah never claims to be human; if asked, she says "Yes, I'm an AI agent."
+- When handing to a person, Hannah introduces them by name and steps out: "I'm handing you to ${HANDOFF.team}, who'll reply by end of day tomorrow."
 - Empty draft for unsubscribes.
 
 Reply with only JSON:
-{"category":"","confidence":0.0,"permission_confirmed":false,"action_taken":"","handoff_to":"","crm_update":{"lead_status":"","sequence":"continue|pause|stop","suppress":false,"note":""},"draft":""}`
+{"category":"","confidence":0.0,"action_taken":"","handoff_to":"","crm_update":{"lead_status":"","sequence":"continue|pause|stop","suppress":false,"note":""},"draft":""}`
 };
 
 const SAMPLE_REPLIES = [
-  { label: "Sketch, with permission", text: "Ok, curious. Here's a rough sketch of a lighthouse lamp we still haven't modeled (attached). Go ahead and make a model from it." },
-  { label: "Interested", text: "The crate sample is close to our style. How would Studio work for our art team? Could we do a call next week?" },
-  { label: "FAQ", text: "Before I send anything: does our concept art end up training your model?" },
-  { label: "Indemnity", text: "Our publisher will want IP indemnity before we use any AI tool. Do you offer that?" },
-  { label: "Anti-AI", text: "We don't use generative AI at our studio. Please don't contact us again about it." },
-  { label: "Billing", text: "I'm already a Acme Corp user and I was charged annually when I picked monthly. Who do I talk to?" },
-  { label: "Not now", text: "Heads-down until our February milestone. Maybe after that." },
-  { label: "Wrong person", text: "Not me, talk to our tech artist, Rae, she owns the pipeline." }
+  { label: "Interested", text: "The peer snapshot lines up with what our board has been asking about. Can we get time next week with you and our fraud manager?" },
+  { label: "FAQ", text: "Before anything else: does our customer data leave the US, and does it train a model other banks use?" },
+  { label: "Security review", text: "Send your SOC 2 report and we'll start vendor due diligence. You'll need to sign our NDA first." },
+  { label: "Data offer", text: "Happy to send a year of our fraud alert exports so you can run a real comparison. What address should I use?" },
+  { label: "Contract terms", text: "We'd need you to accept our standard vendor agreement, including indemnity. Is that possible?" },
+  { label: "Just signed", text: "We signed a five-year deal with another fraud vendor last month, so not for us." },
+  { label: "Not now", text: "We're in the middle of a core conversion until April. Try me after that." },
+  { label: "Wrong person", text: "Fraud tooling sits with our BSA officer, Rae Lin, not me." }
 ];
+</script>
 
+<script>
+"use strict";
+// =====================================================================
+// Simulated batch: 1,000 fictional institutions, generated in the browser
+// from a fixed seed so every visitor sees the same run. Each row carries
+// the same features the code reads from a real run, and is scored by the
+// same confidence function.
+// =====================================================================
+const BATCH_SIZE = 1000;
+const CALIBRATION = 100;   // a person reviews the first 100 emails that pass research
+const SPOT_RATE = 0.10;    // then a 10% random sample of auto-sends
+function seeded(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+function buildBatch() {
+  const rnd = seeded(20261201);
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const weighted = pairs => { let r = rnd() * pairs.reduce((t, p) => t + p[1], 0); for (const p of pairs) { r -= p[1]; if (r <= 0) return p[0]; } return pairs[0][0]; };
+  const PLACES = ["Prairie", "Cedar", "Granite", "Harbor", "Lakeshore", "Riverbend", "Bluestem", "Ironwood", "Maple", "Summit", "Pioneer", "Heritage", "Frontier", "Willow", "Copper", "Sandhill", "Meadow", "Old Mill", "Stonebridge", "Clearwater", "Red Oak", "Bayview", "Elm Street", "Northwind", "Sycamore", "Blue Ridge", "Juniper", "Timberline", "Silver Lake", "Brookfield", "Fox River", "Hillcrest", "Canyon", "Gateway", "Mesa"];
+  const MIDS = ["", "Valley", "County", "Ridge", "Point", "Hills"];
+  const BANK = ["Bank", "State Bank", "Savings Bank", "Community Bank", "Bank and Trust"];
+  const CU = ["Federal Credit Union", "Community Credit Union", "Teachers Credit Union"];
+  const STATES = ["Iowa", "Ohio", "Texas", "Kansas", "Georgia", "Oregon", "Michigan", "Missouri", "Tennessee", "Wisconsin", "Colorado", "Kentucky", "Nebraska", "Arkansas", "Indiana", "Minnesota", "Virginia", "Alabama", "Idaho", "Utah"];
+  const FIRST = ["Laura", "Marcus", "Priya", "Dana", "Sam", "Ellie", "Tom", "Rachel", "Andre", "Nina", "Owen", "Grace", "Victor", "Hana", "Luis", "Megan", "Caleb", "Aisha", "Derek", "Joy", "Ravi", "Claire", "Mateo", "Kendra"];
+  const LAST = ["Mendez", "Okafor", "Shaw", "Becker", "Nguyen", "Patel", "Larsen", "Brooks", "Ortiz", "Kim", "Fischer", "Hale", "Reyes", "Novak", "Grant", "Ibarra", "Lindqvist", "Moreau", "Tan", "Walsh"];
+  const BANK_CORES = [["I-SILVERLAKE", "Jack Henry SilverLake"], ["I-FISERV", "Fiserv DNA"], ["I-FIS", "FIS Horizon"]];
+  const CU_CORES = [["I-SYMITAR", "Jack Henry Symitar"], ["I-KEYSTONE", "Corelation KeyStone"], ["I-FISERV", "Fiserv DNA"]];
+  const TRIGGERS = {
+    cfo: [["has an efficiency ratio above the peer median in its latest call report", "callreport"], ["reported higher net charge-offs in its latest call report", "callreport"], ["named fraud losses in its latest earnings release", "earnings"], ["is hiring a fraud analyst as check fraud rises", "careers"]],
+    cio: [["announced a move to {core}", "corevendor"], ["is joining FedNow next year", "news"], ["launched a new digital banking app", "news"], ["is hiring a core systems analyst", "careers"]],
+    ciso: [["is hiring a security engineer for account-takeover defense", "careers"], ["posted a security alert about impersonation scams", "alerts"], ["is hiring a fraud analyst for P2P scams", "jobboards"], ["started sending instant payments", "news"]],
+    ceo: [["named fraud losses in its latest earnings release", "earnings"]]
+  };
+  const DQ = [["restricted_region", 2], ["existing_customer", 3], ["recent_competitor_contract", 3], ["over_10b_route_to_enterprise", 1.5], ["under_500m", 1.5], ["active_enforcement_action", 1.5], ["competitor_employee", 0.5]];
+
+  // Unique names: shuffle the full combination list with the seed.
+  const combos = [];
+  PLACES.forEach(p => MIDS.forEach(m => { BANK.forEach(s => combos.push([p, m, s, "community_bank"])); CU.forEach(s => combos.push([p, m, s, "credit_union"])); }));
+  for (let i = combos.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [combos[i], combos[j]] = [combos[j], combos[i]]; }
+
+  const rows = [];
+  for (let i = 0; i < BATCH_SIZE; i++) {
+    const [place, mid, suffix, segment] = combos[i];
+    const short = mid ? `${place} ${mid}` : place;
+    const company = `${short} ${suffix}`;
+    const persona = weighted([["cfo", 38], ["cio", 30], ["ciso", 28], ["ceo", 4]]);
+    const p = PERSONAS.find(x => x.id === persona);
+    const first = pick(FIRST), last = pick(LAST);
+    const [coreId, coreName] = pick(segment === "credit_union" ? CU_CORES : BANK_CORES);
+    const assetsB = Math.round(Math.exp(Math.log(0.55) + rnd() * (Math.log(9.6) - Math.log(0.55))) * 100) / 100;
+    const [trigText, trigSource] = pick(TRIGGERS[persona]);
+    const r = {
+      id: "b" + (i + 1), n: i + 1, company, short, segment, persona, title: p.title,
+      contact: `${first} ${last}`, first, state: pick(STATES), assets: assetsB, coreId, coreName,
+      trigger: trigText.replace("{core}", coreName), trigSource
+    };
+    // Disqualifiers: about 13% stop at research.
+    const roll = rnd() * 100;
+    let acc = 0; r.dq = null;
+    for (const [k, w] of DQ) { acc += w; if (roll < acc) { r.dq = k; break; } }
+    if (r.dq === "over_10b_route_to_enterprise") r.assets = Math.round((10.4 + rnd() * 30) * 10) / 10;
+    if (r.dq === "under_500m") r.assets = Math.round((0.12 + rnd() * 0.35) * 100) / 100;
+    // Sources this row drew on: the trigger source, the call report, contact data and the CRM check, plus a few others.
+    const extra = ["careers", "news", "jobboards", "corevendor", "alerts", "reviews"].filter(() => rnd() < 0.35);
+    r.sources = [...new Set([trigSource, "callreport", "contacts", "crm", ...extra])];
+    // Quality features, correlated through one hidden "how findable is this institution" draw.
+    const q = (rnd() + rnd() + rnd()) / 3;
+    const total = 4 + Math.floor(rnd() * 5);
+    const dropped = q < 0.3 ? 1 + Math.floor(rnd() * 2) : q < 0.4 && rnd() < 0.4 ? 1 : 0;
+    r.f = {
+      total, verified: total - dropped,
+      avgConf: Math.round((0.83 + q * 0.15 + (rnd() - 0.5) * 0.04) * 100) / 100,
+      age: Math.max(1, Math.round(Math.pow(rnd(), 1.7) * (q > 0.5 ? 34 : 66))),
+      cold: p.cold,
+      spam: Math.round(Math.max(0, (0.52 - q) * 7 + (rnd() - 0.55) * 1.6) * 2) / 2,
+      unsourced: rnd() < 0.05 ? 1 : 0, bad: rnd() < 0.02 ? 1 : 0,
+      coreMissing: rnd() < 0.03, rewrites: rnd() < 0.2 - q * 0.18 ? 1 : 0
+    };
+    r.f.hardFails = (r.f.age > 60 ? 1 : 0) + (r.f.spam >= 5 ? 1 : 0) + (r.f.bad ? 1 : 0) + (r.f.coreMissing ? 1 : 0);
+    // Which source each fact came from, for the Data sources tab.
+    const citeable = r.sources.filter(s => SOURCE_TYPES.find(t => t.id === s).use === "cite");
+    r.factSources = Array.from({ length: total }, (_, k) => ({ src: k === 0 ? trigSource : citeable[Math.floor(rnd() * citeable.length)], ok: k < total - dropped }));
+    r.spotRoll = rnd();
+    r.conf = r.dq ? null : confidence(r.f);
+    rows.push(r);
+  }
+  return rows;
+}
+
+// The email a batch row would carry, from the persona's template.
+function batchEmail(r) {
+  const fmtB = b => b >= 1 ? `$${b.toFixed(b >= 10 ? 0 : 1)} billion` : `$${Math.round(b * 1000)} million`;
+  const kind = r.segment === "credit_union" ? "credit unions" : "banks";
+  const T = {
+    cfo: { subject: `${r.short}'s call report and the cost of fraud`, body: [
+      [`${r.first}, running a ${fmtB(r.assets)} ${r.segment === "credit_union" ? "credit union" : "bank"} in ${r.state} with the discipline your numbers show is no small thing.`, ["F1", "F2"]],
+      [`${r.company} ${r.trigger}.`, ["F3"]],
+      ["Every scam that clears costs twice: the loss itself, then the analyst hours spent chasing it.", ["PERSONA"]],
+      [`Acme Corp scores payments in real time through a connector for the ${r.coreName} core you already run, and each alert explains itself in plain language.`, r.f.coreMissing ? ["L2"] : [r.coreId, "L2"]],
+      ["Northfield Community Bank cut its fraud losses 41% in the first year.", ["P1"]],
+      [`I've put ${r.short}'s public call report next to peer ${kind} your size on one page: {SNAPSHOT_LINK}`, ["F2", "F4"]]
+    ] },
+    cio: { subject: `${r.short}, ${r.coreName} and real-time fraud scoring`, body: [
+      [`${r.first}, ${r.company} ${r.trigger}, which says a lot about where you're taking the ${r.segment === "credit_union" ? "credit union" : "bank"}.`, ["F3"]],
+      ["New channels move money faster, and fraud moves with it.", ["PERSONA"]],
+      [`Acme Corp's ${r.coreName} connector scores transactions inside the core you already run, with no conversion.`, r.f.coreMissing ? ["L1"] : [r.coreId, "L1"]],
+      ["Granite Valley Bank went live on its core in six weeks.", ["P3"]],
+      [`I've put ${r.short}'s public call report next to peer ${kind} on one page: {SNAPSHOT_LINK}`, ["F2", "F4"]]
+    ] },
+    ciso: { subject: `${r.short}'s account-takeover defense, ahead of the next scam`, body: [
+      [`${r.first}, ${r.company} ${r.trigger}, and that kind of attention is what keeps attackers looking elsewhere.`, ["F3"]],
+      ["These scams get a real customer to hand over the code, so the login itself looks clean.", ["PERSONA"]],
+      [`Acme Corp's ${r.coreName} connector scores each login and payment as it happens, and every alert carries a reason your examiners can read.`, r.f.coreMissing ? ["P5"] : [r.coreId, "P5"]],
+      ["We'll send our SOC 2 Type II report and a completed SIG Lite before any call.", ["L3", "P4"]],
+      [`The peer snapshot from your public call report is here: {SNAPSHOT_LINK}`, ["F2", "F4"]]
+    ] },
+    ceo: { subject: `${r.short}'s latest earnings and fraud losses`, body: [
+      [`${r.first}, ${r.company} ${r.trigger}.`, ["F3"]],
+      ["Acme Corp scores payments in real time and explains every alert in plain language.", ["L2"]],
+      ["Northfield Community Bank cut its fraud losses 41% in the first year.", ["P1"]],
+      [`Your peer snapshot is here: {SNAPSHOT_LINK}`, ["F2"]]
+    ] }
+  }[r.persona];
+  if (r.f.unsourced) T.body.splice(2, 0, ["Most institutions your size lose more to scams every quarter.", []]);
+  return { subject: T.subject, body_sentences: T.body.map(([text, sources]) => ({ text, sources })) };
+}
+</script>
+
+<script>
+"use strict";
 // =====================================================================
 // State
 // =====================================================================
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("acme-pa4-" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("acme-pa4-" + k, JSON.stringify(v)); } catch (e) { /* unavailable */ } }
+  get(k, d) { try { const v = localStorage.getItem("acme-bank1-" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("acme-bank1-" + k, JSON.stringify(v)); } catch (e) { /* unavailable */ } }
 };
 let accounts = store.get("accounts", null) || examples();
 let runs = store.get("runs", null) || {};
-// AI 3D generation vendors. Web domains; confirm each against the email domains your data provider returns.
-const COMPETITOR_DOMAINS = [
-  "tripo3d.ai", "vastai3d.com",            // Tripo (VAST)
-  "hyper3d.ai", "deemos.com",              // Rodin (Deemos)
-  "tencent.com",                           // Hunyuan3D
-  "csm.ai", "kaedim3d.com", "sloyd.ai", "3daistudio.com", "alpha3d.io",
-  "lumalabs.ai", "spline.design", "masterpiecex.com", "neural4d.com",
-  "backflip.ai", "hitem3d.ai", "customuse.com", "fast3d.io", "3dfy.ai"
-];
-let suppression = store.get("suppression", ["existingcustomer.example"]).filter(d => d !== "competitor3d.example");
+// Fraud, risk and identity vendors. Web domains; confirm each against the email domains your data provider returns.
+const COMPETITOR_DOMAINS = ["featurespace.com", "feedzai.com", "verafin.com", "niceactimize.com", "abrigo.com", "datavisor.com", "unit21.ai", "biocatch.com", "socure.com", "sardine.ai", "hawk.ai", "sentinelledger.example"];
+let suppression = store.get("suppression", ["existingcustomer.example"]);
 COMPETITOR_DOMAINS.forEach(d => { if (!suppression.includes(d)) suppression.push(d); });
 let approvals = store.get("approvals", 0);
+let watched = store.get("watched", []);
+let hubspot = store.get("hubspot", { bcc: "", portal: "" });
+let threshold = store.get("threshold", 85);
+let batchApproved = new Set(store.get("batchApproved", []));
 if (!runs.ex1) runs.ex1 = exampleRun();
-if (!runs.ex2) runs.ex2 = exampleRunKiln();
-if (!runs.ex3) runs.ex3 = exampleRunBlueHour();
+if (!runs.ex2) runs.ex2 = exampleRunCedar();
+if (!runs.ex3) runs.ex3 = exampleRunTriCounty();
 let selected = accounts[0] ? accounts[0].id : null;
 let busy = {};
 let sample = null;
-const save = () => { store.set("accounts", accounts); store.set("runs", runs); store.set("suppression", suppression); store.set("approvals", approvals); };
+const save = () => { store.set("accounts", accounts); store.set("runs", runs); store.set("suppression", suppression); store.set("approvals", approvals); store.set("watched", watched); store.set("hubspot", hubspot); store.set("threshold", threshold); store.set("batchApproved", [...batchApproved]); };
 
 // =====================================================================
 // Deterministic checks: code, not the model, decides what passes
 // =====================================================================
-const dqLabel = x => { const s = String(x).replace(/_/g, " ").replace(/\banti ai\b/i, "anti-AI").replace(/\babs\b/, "account-based sales"); return s.charAt(0).toUpperCase() + s.slice(1); };
+const DQ_LABELS = { over_10b_route_to_enterprise: "Over $10 billion in assets (routed to enterprise sales)", under_500m: "Under $500 million in assets", recent_competitor_contract: "Signed with a competitor in the last 12 months", active_enforcement_action: "Public enforcement action (a person decides)", restricted_region: "Outside the United States", existing_customer: "Existing customer", competitor_employee: "Competitor", suppression_list: "On the suppression list", out_of_scope: "Out of scope" };
+const dqLabel = x => DQ_LABELS[x] || (s => s.charAt(0).toUpperCase() + s.slice(1))(String(x).replace(/_/g, " "));
 const norm = s => String(s || "").toLowerCase().replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ").trim();
 const words = s => String(s || "").split(/\s+/).filter(Boolean).length;
 const allowedSourceIds = d => new Set([...(d.facts || []).filter(f => f.verified).map(f => f.id), ...PROOF.map(p => p.id), ...LINES.map(l => l.id), ...matchIntegrations(d).map(i => i.id), "PERSONA"]);
+const parseAssetsB = v => { const s = String(v || "").toLowerCase(); const n = parseFloat(s.replace(/[^0-9.]/g, "")); if (isNaN(n)) return null; return /billion|\bb\b/.test(s) ? n : /million|\bm\b/.test(s) ? n / 1000 : null; };
 
 function checkDossier(a, d) {
   const byUrl = Object.fromEntries(a.sources.map(s => [s.url, norm(s.text)]));
   d.facts = (d.facts || []).map(f => Object.assign(f, { verified: !!byUrl[f.source_url] && !!f.quote && byUrl[f.source_url].includes(norm(f.quote)) }));
   const checks = [];
   const unverified = d.facts.filter(f => !f.verified);
-  checks.push({ ok: !unverified.length, label: unverified.length ? `Not found word for word at the cited URL: ${unverified.map(f => f.id).join(", ")} (dropped from the email)` : `All ${d.facts.length} facts quote their source URL word for word` });
+  checks.push({ ok: !unverified.length, label: unverified.length ? `Not found word for word at the cited URL: ${unverified.map(f => f.id).join(", ")} (dropped from the email)` : `All ${d.facts.length} facts quote their source word for word` });
   const dq = new Set(d.disqualifiers || []);
   const domains = [(a.domain || ""), (a.email || "").split("@")[1] || ""].map(x => x.toLowerCase().trim()).filter(Boolean);
-  const onList = s => domains.some(d => d === s.toLowerCase() || d.endsWith("." + s.toLowerCase()));
+  const onList = s => domains.some(x => x === s.toLowerCase() || x.endsWith("." + s.toLowerCase()));
   if (suppression.some(s => COMPETITOR_DOMAINS.includes(s) && onList(s))) dq.add("competitor_employee");
   else if (suppression.some(onList)) dq.add("suppression_list");
   if (RESTRICTED_COUNTRIES.test(a.country || "")) dq.add("restricted_region");
-  const size = parseInt(String(d.team_size && d.team_size.value).replace(/[^0-9]/g, ""), 10);
-  if (size > 200) dq.add("over_200_route_to_abs");
+  const b = parseAssetsB(d.assets && d.assets.value);
+  if (b !== null && b > 10) dq.add("over_10b_route_to_enterprise");
+  if (b !== null && b < 0.5) dq.add("under_500m");
   if (d.segment === "out_of_scope") dq.add("out_of_scope");
   d.disqualifiers = [...dq];
-  checks.push({ ok: !dq.size, label: dq.size ? `Disqualified: ${[...dq].map(dqLabel).join(", ")}` : "No disqualifiers (suppression list, region, size, segment, minors, competitors, anti-AI)" });
+  checks.push({ ok: !dq.size, label: dq.size ? `Stopped: ${[...dq].map(dqLabel).join(", ")}` : "No stop conditions (suppression list, region, asset size, competitor contracts, enforcement actions)" });
   const tDate = d.trigger && d.trigger.date ? new Date(d.trigger.date) : null;
   const age = tDate && !isNaN(tDate) ? Math.round((Date.now() - tDate) / DAY) : null;
+  d._age = age;
   const fresh = age !== null && age <= 60;
   const tFact = d.facts.find(f => f.id === (d.trigger && d.trigger.fact_id));
   checks.push({ ok: fresh && !!(tFact && tFact.verified), label: age === null ? "Trigger has no date, so it can't be shown to be under 60 days old" : fresh ? `Trigger is ${age} days old and sourced` : `Trigger is ${age} days old (limit 60)` });
   const persona = PERSONAS.find(p => p.id === (d.target_persona && d.target_persona.id));
-  checks.push({ ok: !!persona && persona.cold, warn: !!persona && !persona.cold, label: !persona ? "No valid persona match" : persona.cold ? `Persona: ${persona.name}` : `${persona.name} is never a cold first touch; reroute to a champion` });
+  checks.push({ ok: !!persona && persona.cold, warn: !!persona && !persona.cold, label: !persona ? "No valid persona match" : persona.cold ? `Writing to the ${persona.title}` : `The ${persona.title} is never a cold first touch; reroute to the CFO, CIO or CISO` });
   return checks;
 }
 
 // Spam score: a SpamAssassin-style tally run by code on every draft, 0 to 10. Under 3 passes, 3 to 5 needs a look, 5 or more fails.
-const SPAM_ACRONYMS = new Set(["AI", "US", "USA", "UK", "EU", "SOC", "ISO", "URP", "HDRP", "GLB", "FBX", "OBJ", "STL", "USDZ", "3MF", "DCC", "API", "AR", "VR", "UV", "PBR", "LOD", "CFO", "CEO", "ROI", "SKU", "UI", "UX"]);
+const SPAM_ACRONYMS = new Set(["AI", "US", "USA", "CFO", "CIO", "CISO", "CEO", "FDIC", "NCUA", "FFIEC", "OCC", "BSA", "AML", "KYC", "ACH", "RTP", "P2P", "SOC", "ISO", "SIG", "NDA", "API", "DNA", "FIS", "ROI"]);
 const SPAM_RULES = [
   { re: /\b(free|no cost|at no charge)\b/gi, pts: 0.5, why: "free or no-cost wording" },
-  { re: /\b(guarantee(d)?|risk[- ]free|no obligation|100% (free|satisfied|guaranteed))\b/gi, pts: 1.5, why: "guarantee language" },
-  { re: /\b(act now|limited time|urgent|hurry|don'?t miss|last chance|expires? (today|soon)|only \d+ left)\b/gi, pts: 1.5, why: "false urgency" },
-  { re: /\b(click here|click below|buy now|order now|special offer|exclusive (deal|offer)|best price|lowest price)\b/gi, pts: 1.5, why: "sales trigger phrase" },
-  { re: /\b(winner|you'?ve won|cash|earn (money|\$)|make money|extra income|double your)\b/gi, pts: 2, why: "money or prize phrase" },
+  { re: /\b(guarantee(d)?|risk[- ]free|no obligation)\b/gi, pts: 1.5, why: "guarantee language" },
+  { re: /\b(act now|limited time|urgent|hurry|don'?t miss|last chance|expires? (today|soon))\b/gi, pts: 1.5, why: "false urgency" },
+  { re: /\b(click here|click below|buy now|special offer|exclusive (deal|offer)|best price|lowest price)\b/gi, pts: 1.5, why: "sales trigger phrase" },
+  { re: /\b(winner|you'?ve won|cash bonus|earn (money|\$)|make money|extra income|double your)\b/gi, pts: 2, why: "money or prize phrase" },
   { re: /\b(dear (friend|sir|madam)|to whom it may concern)\b/gi, pts: 1, why: "impersonal greeting" },
-  { re: /\$\d|\d+% off|\bdiscount\b|\bsave \d/gi, pts: 0.5, why: "price or discount in a cold email" },
+  { re: /\d+% off|\bdiscount\b/gi, pts: 0.5, why: "discount in a cold email" },
   { re: /\?{2,}|!{2,}|\.{4,}/g, pts: 1, why: "repeated punctuation" }
 ];
 function spamScore(subject, body) {
@@ -678,13 +893,12 @@ function spamScore(subject, body) {
   const hits = [];
   let score = 0;
   SPAM_RULES.forEach(r => { const m = text.match(r.re); if (m) { const p = Math.min(r.pts * m.length, r.pts * 2); score += p; hits.push(`${r.why} (+${p})`); } });
-  const caps = (text.match(/\b[A-Z]{3,}\b/g) || []).filter(w => !SPAM_ACRONYMS.has(w));
+  const caps = (text.match(/\b[A-Z0-9]{3,}\b/g) || []).filter(w => /[A-Z]/.test(w) && !SPAM_ACRONYMS.has(w));
   if (caps.length) { const p = Math.min(0.5 * caps.length, 2); score += p; hits.push(`all-caps words: ${[...new Set(caps)].slice(0, 3).join(", ")} (+${p})`); }
   if (/^\s*(re|fwd?):/i.test(subject)) { score += 2; hits.push("fake Re: or Fwd: subject (+2)"); }
-  if (/[A-Z]{4,}/.test(subject) && subject === subject.toUpperCase()) { score += 1.5; hits.push("shouted subject (+1.5)"); }
-  const links = (body.match(/https?:\/\/|\{PROMPT_LINK\}/g) || []).length;
+  const links = (body.match(/https?:\/\/|\{SNAPSHOT_LINK\}/g) || []).length;
   if (links > 1) { const p = links - 1; score += p; hits.push(`${links} links (+${p})`); }
-  const n = words(body.replace(/\{PROMPT_LINK\}/g, ""));
+  const n = words(body.replace(/\{SNAPSHOT_LINK\}/g, ""));
   if (links && n < 25) { score += 1; hits.push("high link-to-text ratio (+1)"); }
   score = Math.min(10, Math.round(score * 10) / 10);
   return { score, hits };
@@ -695,10 +909,10 @@ function checkEmail(a, d, e) {
   const all = e.subject + " " + body;
   const checks = [];
   const banned = BANNED.filter(b => b.re.test(all)).map(b => b.why);
-  checks.push({ ok: !banned.length, label: banned.length ? `Banned: ${banned.join("; ")}` : "No banned claims, hype, exclamation points or emoji" });
+  checks.push({ ok: !banned.length, label: banned.length ? `Banned: ${banned.join("; ")}` : "No banned claims, competitor names, hype, exclamation points or emoji" });
   const sp = spamScore(e.subject || "", body);
   checks.push({ ok: sp.score < 3, warn: sp.score >= 3 && sp.score < 5, label: `Spam score ${sp.score} / 10 (under 3 passes, 5 or more fails)${sp.hits.length ? ": " + sp.hits.join("; ") : ": no spam triggers"}` });
-  const n = words(body.replace(/\{PROMPT_LINK\}/g, ""));
+  const n = words(body.replace(/\{SNAPSHOT_LINK\}/g, ""));
   checks.push({ ok: n < 120, label: `Body is ${n} words (limit under 120)` });
   const sw = words(e.subject);
   checks.push({ ok: sw >= 6 && sw <= 9, warn: sw >= 5 && sw <= 10, label: `Subject is ${sw} words (6 to 9)` });
@@ -706,50 +920,112 @@ function checkEmail(a, d, e) {
   const bad = [];
   (e.body_sentences || []).forEach(s => (s.sources || []).forEach(id => { if (!ok.has(id)) bad.push(id); }));
   checks.push({ ok: !bad.length, label: bad.length ? `Cites sources that aren't verified or approved: ${[...new Set(bad)].join(", ")}` : "Every cited source is a verified fact or an approved line" });
-  const claimy = (e.body_sentences || []).filter(s => !(s.sources || []).length && /\d|%|acme|private|train|licen|rights|credit|soc|iso/i.test(s.text) && !/\?$/.test(s.text.trim()) && !/\b(send|reply)\b/i.test(s.text));
+  const claimy = (e.body_sentences || []).filter(s => !(s.sources || []).length && /\d|%|acme|soc|sig|connector|real time|examiner|pilot|fraud|scam|loss/i.test(s.text) && !/\?$/.test(s.text.trim()));
   checks.push({ ok: !claimy.length, label: claimy.length ? `Unsourced claim: "${claimy[0].text.slice(0, 80)}"` : "No unsourced claims" });
-  const ctas = (body.match(/\b(send (me|us)|reply with|book a|enroll|sign up|join the|grab a time)\b/gi) || []).length;
-  checks.push({ ok: ctas <= 1, label: ctas <= 1 ? "One CTA" : `${ctas} asks; keep one` });
   const raw = (body.match(/https?:\/\//g) || []).length;
-  const ph = (body.match(/\{PROMPT_LINK\}/g) || []).length;
-  const wantLink = !!(e._hasPrompt);
-  checks.push({ ok: raw === 0 && (wantLink ? ph === 1 : ph === 0), label: raw ? "The model wrote its own URL; only the prefilled prompt link is allowed" : wantLink ? (ph === 1 ? "One link: the prefilled Acme Corp prompt" : `Prefilled prompt link appears ${ph} times (needs exactly 1)`) : (ph ? "Links a prompt that wasn't approved" : "No links (no approved prompt, sketch invite instead)") });
-  const engines = matchIntegrations(d).filter(i => i.kind === "engine");
-  if (engines.length) {
-    const cited = (e.body_sentences || []).some(s => (s.sources || []).some(id => engines.some(i => i.id === id)));
-    checks.push({ ok: cited, label: cited ? `Names Acme Corp's integration for the engine they hire for (${engines.map(i => i.name).join(", ")})` : `They hire for ${engines.map(i => i.name).join(", ")}, but the email doesn't mention Acme Corp's plugin` });
+  const ph = (body.match(/\{SNAPSHOT_LINK\}/g) || []).length;
+  const wantLink = !!e._hasSnapshot;
+  checks.push({ ok: raw === 0 && (wantLink ? ph === 1 : ph === 0), label: raw ? "The model wrote its own URL; only the snapshot link is allowed" : wantLink ? (ph === 1 ? "One link: the peer snapshot" : `Snapshot link appears ${ph} times (needs exactly 1)`) : (ph ? "Links a snapshot that wasn't approved" : "No links") });
+  const cores = matchIntegrations(d).filter(i => i.kind === "core");
+  let coreMissing = false;
+  if (cores.length) {
+    const cited = (e.body_sentences || []).some(s => (s.sources || []).some(id => cores.some(i => i.id === id)));
+    coreMissing = !cited;
+    checks.push({ ok: cited, label: cited ? `Names Acme Corp's connector for their core (${cores.map(i => i.name).join(", ")})` : `They run ${cores.map(i => i.name).join(", ")}, but the email doesn't name Acme Corp's connector` });
   }
-  const ipHit = (d.ip_inventory || []).filter(t => t && t.length > 3 && new RegExp(`(made|generated|built|turned|modeled)[^.]{0,40}${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(body));
-  checks.push({ ok: !ipHit.length, label: ipHit.length ? `Claims to have generated their IP: ${ipHit.join(", ")}` : "Never claims to have generated anything from their IP" });
+  // Never-mention: any listed topic quoted in full, plus the topics no cold email may raise.
+  const dnm = (d.do_not_mention || []).filter(t => t && body.toLowerCase().includes(String(t).toLowerCase()));
+  const touchy = body.match(/\b(breach(es)?|data incident|enforcement action|consent order|layoffs?|glassdoor|employee reviews?)\b/i);
+  if (touchy) dnm.push(touchy[0]);
+  checks.push({ ok: !dnm.length, label: dnm.length ? `Touches the never-mention list: ${dnm.join(", ")}` : "Stays off the never-mention list" });
+  e._m = { spam: sp.score, bad: new Set(bad).size, unsourced: claimy.length, coreMissing };
   return checks;
 }
 
-function checkAsset(d, asset) {
-  const prompt = norm(asset.prompt_used);
-  const terms = new Set();
-  (d.ip_inventory || []).forEach(t => { terms.add(t); String(t).split(/[^A-Za-z0-9&']+/).filter(w => w.length > 3 && /^[A-Z]/.test(w) && !/^(Logo|Game|Games|Studio)$/.test(w)).forEach(w => terms.add(w)); });
-  const hits = [...terms].filter(t => t && prompt.includes(norm(t)));
-  const faces = /\b(face|faces|hand|hands|character|characters|person|creature|portrait)\b(?!-)/i.test(asset.prompt_used);
+function checkSnapshot(d, s) {
+  const ok = new Set((d.facts || []).filter(f => f.verified).map(f => f.id));
+  const unsourced = (s.rows || []).filter(r => !(r.sources || []).length || r.sources.some(id => !ok.has(id)));
+  const judgy = /\b(behind|problem|worse|worst|failing|at risk|lagging|poor)\b/i.test(s.headline + " " + (s.rows || []).map(r => r.label).join(" "));
+  const custData = /\b(customer|member)s? (name|account|data|record)/i.test(JSON.stringify(s.rows || []));
   return [
-    { ok: !hits.length, label: hits.length ? `Prompt touches the DO NOT GENERATE list: ${hits.join(", ")}` : "IP check passed: nothing from the blocklist in the prompt" },
-    { ok: !faces, warn: faces, label: faces ? "Prompt includes faces, hands or characters, where accuracy complaints cluster" : "No faces, hands or characters in the sample" },
-    { ok: asset.prompt_used.length <= 600, label: `Prompt is ${asset.prompt_used.length} characters` }
+    { ok: !unsourced.length, label: unsourced.length ? `Rows without a verified source: ${unsourced.map(r => r.label).join(", ")}` : `All ${(s.rows || []).length} rows come from verified call report facts` },
+    { ok: !judgy, label: judgy ? "Headline or labels judge the institution; set numbers beside peers instead" : "Neutral headline: numbers beside peers, no verdict" },
+    { ok: !custData, label: custData ? "Uses customer or member data" : "Public data only, nothing about customers or members" }
   ];
+}
+
+// =====================================================================
+// Confidence: one score, 0 to 100, from the same checks for real runs and the batch
+// =====================================================================
+function confidence(f) {
+  const parts = [];
+  const vr = f.total ? f.verified / f.total : 0;
+  parts.push({ key: "facts", label: `${f.verified} of ${f.total} facts verified word for word`, pts: Math.round(20 * vr), max: 20 });
+  parts.push({ key: "fconf", label: `Average fact confidence ${Number(f.avgConf).toFixed(2)}`, pts: Math.round(10 * Math.max(0, Math.min(1, (f.avgConf - 0.8) / 0.18))), max: 10 });
+  const fr = f.age == null ? 0 : f.age <= 14 ? 15 : f.age <= 30 ? 12 : f.age <= 45 ? 8 : f.age <= 60 ? 4 : 0;
+  parts.push({ key: "age", label: f.age == null ? "Trigger has no date" : `Trigger is ${f.age} days old`, pts: fr, max: 15 });
+  parts.push({ key: "persona", label: f.cold ? "Right persona for a first touch" : "The CEO is never a cold first touch", pts: f.cold ? 15 : 0, max: 15 });
+  parts.push({ key: "spam", label: `Spam score ${f.spam} / 10`, pts: Math.round(Math.max(0, 20 - f.spam * 4)), max: 20 });
+  const cl = Math.max(0, 20 - 10 * (f.unsourced + f.bad) - (f.coreMissing ? 8 : 0));
+  parts.push({ key: "claims", label: f.unsourced ? "An unsourced claim" : f.bad ? "Cites an unverified source" : f.coreMissing ? "Core connector not named" : "Every claim is sourced", pts: cl, max: 20 });
+  if (f.rewrites) parts.push({ key: "rewrite", label: "First draft failed and was rewritten", pts: -8, max: 0 });
+  let score = parts.reduce((t, p) => t + p.pts, 0);
+  const capped = f.hardFails > 0 && score > 59;
+  if (capped) score = 59;
+  score = Math.max(0, Math.min(100, Math.round(score)));
+  const worst = parts.map(p => ({ p, lost: p.max - p.pts })).filter(x => x.lost > 0).sort((a, b) => b.lost - a.lost)[0];
+  const reason = f.hardFails ? (f.age > 60 ? "Trigger is over 60 days old" : f.spam >= 5 ? "Spam score 5 or more" : f.coreMissing ? "Core connector not named" : f.bad ? "Cites a fact that wasn't verified" : "A self-check failed") : worst ? worst.p.label : "All checks pass";
+  return { score, parts, capped, reason, key: f.hardFails ? "hard" : worst ? worst.p.key : "none" };
+}
+function featuresFromRun(r) {
+  const d = r.dossier, facts = d.facts || [];
+  const m = (r.email && r.email._m) || { spam: 0, bad: 0, unsourced: 0, coreMissing: false };
+  const hard = c => (c || []).filter(x => !x.ok && !x.warn).length;
+  const persona = PERSONAS.find(p => p.id === (d.target_persona && d.target_persona.id));
+  return {
+    total: facts.length, verified: facts.filter(f => f.verified).length,
+    avgConf: facts.length ? facts.reduce((t, f) => t + (+f.confidence || 0), 0) / facts.length : 0,
+    age: d._age, cold: !!(persona && persona.cold), spam: m.spam, unsourced: m.unsourced, bad: m.bad, coreMissing: m.coreMissing,
+    rewrites: r.rewrites || 0,
+    hardFails: hard(r.emailChecks) + hard(r.assetChecks) + hard((r.dossierChecks || []).filter(c => !/Not found/.test(c.label)))
+  };
 }
 
 function evaluate(a, r) {
   r.dossierChecks = checkDossier(a, r.dossier);
   r.disqualified = r.dossier.disqualifiers.length > 0;
   if (!r.disqualified && r.email) {
-    r.assetChecks = r.asset ? checkAsset(r.dossier, r.asset) : [];
-    if (r.asset && r.assetChecks.some(c => !c.ok && !c.warn)) r.asset.skipped = true;
-    r.email._hasPrompt = !!(r.asset && !r.asset.skipped);
+    r.assetChecks = r.asset ? checkSnapshot(r.dossier, r.asset) : [];
+    if (r.asset && r.assetChecks.some(c => !c.ok)) r.asset.skipped = true;
+    r.email._hasSnapshot = !!(r.asset && !r.asset.skipped);
     r.emailChecks = checkEmail(a, r.dossier, r.email);
-  }
+    r.conf = confidence(featuresFromRun(r));
+  } else r.conf = null;
   const hard = c => c.some(x => !x.ok && !x.warn);
   r.status = r.disqualified ? "stopped" : r.approved ? "approved" : (hard(r.emailChecks || []) || hard(r.dossierChecks.filter(c => !/Not found/.test(c.label)))) ? "human" : "review";
   return r;
 }
+
+// =====================================================================
+// Batch routing
+// =====================================================================
+const BATCH = buildBatch();
+function routeBatch() {
+  let k = 0;
+  BATCH.forEach(r => {
+    if (r.dq) { r.route = "stopped"; return; }
+    if (k++ < CALIBRATION) { r.route = "calibration"; return; }
+    if (r.conf.score >= threshold) r.route = r.spotRoll < SPOT_RATE ? "spot" : "auto";
+    else r.route = "below";
+  });
+  const c = { stopped: 0, calibration: 0, spot: 0, auto: 0, below: 0 };
+  BATCH.forEach(r => c[r.route]++);
+  c.human = c.calibration + c.spot + c.below;
+  return c;
+}
+const ROUTE = { auto: ["good", "Auto-send"], spot: ["warn", "Spot check"], below: ["warn", "Needs a person"], calibration: ["acc", "Calibration review"], stopped: ["bad", "Stopped"] };
+const confColor = s => s >= threshold ? "var(--good)" : s >= 70 ? "var(--warn)" : "var(--bad)";
+const confBar = s => s == null ? `<span class="note">No score</span>` : `<span class="conf"><span>${s}</span><span class="track"><span style="width:${s}%;background:${confColor(s)}"></span></span></span>`;
 
 // =====================================================================
 // Claude
@@ -758,7 +1034,6 @@ async function ask(prompt, tier) {
   if (!sample) throw { code: "unavailable", message: "Claude isn't available in this view" };
   return sample.json(prompt, { modelTier: tier });
 }
-
 async function runAccount(a) {
   const set = s => { busy[a.id] = s; render(); };
   try {
@@ -768,19 +1043,18 @@ async function runAccount(a) {
     r.dossierChecks = checkDossier(a, dossier);
     if (dossier.disqualifiers.length) { runs[a.id] = evaluate(a, r); delete busy[a.id]; save(); render(); return; }
     dossier.facts = dossier.facts.filter(f => f.verified);
-    set("Picking a sample");
+    set("Building the snapshot");
     const asset = await ask(PROMPTS.asset(a, dossier), "quick");
-    asset.mode = "A";
-    if (checkAsset(dossier, asset).some(c => !c.ok && !c.warn)) asset.skipped = true;
+    if (checkSnapshot(dossier, asset).some(c => !c.ok)) asset.skipped = true;
     set("Writing");
     let email = await ask(PROMPTS.writing(a, dossier, asset.skipped ? null : asset), "complex");
-    email._hasPrompt = !asset.skipped;
+    email._hasSnapshot = !asset.skipped;
     let fails = checkEmail(a, dossier, email).filter(c => !c.ok && !c.warn);
     if (fails.length) {
       set("Rewriting once");
       r.firstDraftFailures = fails.map(c => c.label);
       email = await ask(PROMPTS.writing(a, dossier, asset.skipped ? null : asset, fails.map(c => "- " + c.label).join("\n")), "complex");
-      email._hasPrompt = !asset.skipped;
+      email._hasSnapshot = !asset.skipped;
       r.rewrites = 1;
     }
     email.variant = "agentic";
@@ -792,9 +1066,10 @@ async function runAccount(a) {
   delete busy[a.id];
   save(); render();
 }
+const NO_CLAUDE = "Claude isn't available in this view, so new institutions can't run here. Everything else works: the 1,000-institution batch, and finished runs for Prairie Hollow and Tri-County (ready for review) and Cedar Ridge (stopped at research).";
 function errorCopy(e) {
   const c = e && e.code;
-  if (c === "not_granted" || c === "sampling_disabled") { showBanner("Claude access wasn't allowed, so the agents can't run here. The examples show finished runs: Lanternfish and Blue Hour reach human review, and Kiln & Crane is stopped at research."); return "Claude access wasn't allowed"; }
+  if (c === "not_granted" || c === "sampling_disabled") { showBanner(NO_CLAUDE); return "Claude access wasn't allowed"; }
   if (c === "rate_limited") return "Claude is rate-limited. Wait a minute and run it again";
   if (c === "invalid_json") return "An agent returned malformed JSON. Run it again";
   if (c === "unavailable") return "Claude isn't available in this view. Open the page on claude.ai";
@@ -802,11 +1077,12 @@ function errorCopy(e) {
 }
 
 // =====================================================================
-// Render
+// Render helpers
 // =====================================================================
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const STATUS = { approved: ["good", "Approved"], review: ["warn", "Ready for human review"], human: ["bad", "Failed self-check: human rewrite"], stopped: ["bad", "Stopped: disqualified"] };
+const fmt = n => Number(n).toLocaleString("en-US");
+const STATUS = { approved: ["good", "Approved"], review: ["warn", "Ready for your review"], human: ["bad", "Failed a check: needs a person"], stopped: ["bad", "Stopped at research"] };
 function pill(a) {
   if (busy[a.id]) return `<span class="pill acc"><span class="spinner"></span> ${esc(busy[a.id])}</span>`;
   const r = runs[a.id];
@@ -816,123 +1092,278 @@ function pill(a) {
   return `<span class="pill ${c}">${l}</span>`;
 }
 const checkList = cs => `<ul class="checks">${cs.map(c => `<li><span class="pill ${c.ok ? "good" : c.warn ? "warn" : "bad"}">${c.ok ? "Pass" : c.warn ? "Check" : "Fail"}</span><span>${esc(c.label)}</span></li>`).join("")}</ul>`;
+const breakdownList = conf => `<ul class="breakdown">${conf.parts.map(p => `<li><span>${esc(p.label)}</span><span class="pts${p.pts < p.max || p.pts < 0 ? " loss" : ""}">${p.max ? `${p.pts} / ${p.max}` : p.pts}</span></li>`).join("")}
+  ${conf.capped ? `<li><span>A self-check failed, so the score is capped below 60</span><span class="pts loss">cap 59</span></li>` : ""}
+  <li class="total"><span>Confidence</span><span class="pts">${conf.score} / 100</span></li></ul>`;
+const optoutLine = () => `Unsubscribe or manage email preferences: [HubSpot subscription preferences link]`;
+const bccLine = () => hubspot.bcc ? `Bcc: ${esc(hubspot.bcc)} (logs to HubSpot)` : `<span style="color:var(--warn)">Bcc: add your HubSpot logging address on the Guardrails tab</span>`;
 
+// =====================================================================
+// Overview
+// =====================================================================
+function renderOverview() {
+  const stops = {}; BATCH.filter(r => r.dq).forEach(r => { stops[r.dq] = (stops[r.dq] || 0) + 1; });
+  const stopList = Object.entries(stops).sort((a, b) => b[1] - a[1]);
+  $("view-overview").innerHTML = `<div style="display:grid;gap:12px">
+    <div class="card">
+      <div class="row spread"><div><h2>This week's batch: ${fmt(BATCH_SIZE)} banks and credit unions</h2><p class="note">A simulated run on fictional institutions, scored by the same code that checks the worked examples.</p></div>
+        <button class="btn ghost" type="button" id="ov-open-queue">Open the review queue</button></div>
+      <div class="metrics" id="ov-metrics"></div>
+      <div class="stack" aria-hidden="true" id="ov-stack"></div>
+      <div class="legend"><span><i class="c-good"></i>Auto-send</span><span><i class="c-acc"></i>Calibration: a person reviews the first ${CALIBRATION}</span><span><i class="c-warn"></i>Below the bar or spot check</span><span><i class="c-bad"></i>Stopped</span></div>
+      <div class="slider"><label for="thr" style="font-weight:600">Auto-send at confidence</label><input type="range" id="thr" min="60" max="98" step="1" value="${threshold}" aria-describedby="thr-help"><output for="thr" id="thr-out">${threshold}</output></div>
+      <p class="note" id="thr-help"></p>
+    </div>
+    <div class="cols2">
+      <div class="card"><h3>How confident the agents are</h3>
+        <div class="hist" id="ov-hist"></div>
+        <div class="hist-axis"><span>40</span><span>60</span><span>80</span><span>100</span></div>
+        <p class="note" id="ov-hist-note"></p></div>
+      <div class="card"><h3>Why emails go to a person</h3><div id="ov-reasons"></div>
+        <p class="note">The biggest point loss on each email below the bar. The first ${CALIBRATION} and the 10% spot checks go to a person whatever their score.</p></div>
+    </div>
+    <div class="cols2">
+      <div class="card"><h3>Why research stopped</h3>
+        <ul class="reasons">${stopList.map(([k, n]) => `<li><span>${esc(dqLabel(k))}</span><b>${fmt(n)}</b><span class="bar"><span style="width:${n / stopList[0][1] * 100}%;background:var(--bad)"></span></span></li>`).join("")}</ul></div>
+      <div class="card"><h3>How it works</h3>
+        <div class="howto">
+          <div><b>Research</b>Call reports, careers pages and press releases into a sourced dossier</div>
+          <div><b>Snapshot</b>A one-page peer comparison from public data</div>
+          <div><b>Write</b>Hannah drafts to the CFO, CIO or CISO</div>
+          <div><b>Score</b>Code checks every claim and scores it 0 to 100</div>
+          <div class="gate"><b>Send or review</b>High scores send; the rest wait for a person</div>
+          <div><b>Log</b>Every email BCCs HubSpot, which manages opt-outs</div>
+        </div></div>
+    </div></div>`;
+  $("thr").oninput = e => { threshold = +e.target.value; save(); updateOverview(); renderBatchQueue(); };
+  $("ov-open-queue").onclick = () => $("tab-queue").click();
+  updateOverview();
+}
+function updateOverview() {
+  const c = routeBatch();
+  const scored = BATCH.filter(r => r.conf);
+  const pct = n => (n / BATCH_SIZE * 100).toFixed(1);
+  $("thr-out").textContent = threshold;
+  document.querySelectorAll(".thr-val").forEach(x => { x.textContent = threshold; });
+  $("ov-metrics").innerHTML = `<div class="metric"><span class="lbl">Researched</span><span class="n">${fmt(BATCH_SIZE)}</span><span class="sub">${fmt(BATCH_SIZE - c.stopped)} got an email</span></div>
+    <div class="metric good"><span class="lbl">Sent automatically</span><span class="n">${fmt(c.auto)}</span><span class="sub">Confidence ${threshold} or higher</span></div>
+    <div class="metric warn"><span class="lbl">Need a person</span><span class="n">${fmt(c.human)}</span><span class="sub">${fmt(c.calibration)} calibration · ${fmt(c.below)} below ${threshold} · ${fmt(c.spot)} spot checks</span></div>
+    <div class="metric bad"><span class="lbl">Stopped at research</span><span class="n">${fmt(c.stopped)}</span><span class="sub">No email written</span></div>`;
+  $("ov-stack").innerHTML = `<span class="c-good" style="width:${pct(c.auto)}%"></span><span class="c-acc" style="width:${pct(c.calibration)}%"></span><span class="c-warn" style="width:${pct(c.below + c.spot)}%"></span><span class="c-bad" style="width:${pct(c.stopped)}%"></span>`;
+  const hoursHand = Math.round(BATCH_SIZE * 25 / 60), hoursReview = Math.round(c.human * 3 / 60);
+  $("thr-help").textContent = `Drag to set the bar. Higher means fewer mistakes go out on their own and more emails wait for a person. At ${threshold}, people review about ${fmt(hoursReview)} hours of email this week, against roughly ${fmt(hoursHand)} hours to research ${fmt(BATCH_SIZE)} institutions by hand at 25 minutes each.`;
+  const bins = Array.from({ length: 12 }, (_, i) => scored.filter(r => Math.min(19, Math.floor(r.conf.score / 5)) === i + 8).length);
+  const maxBin = Math.max(1, ...bins);
+  $("ov-hist").setAttribute("role", "img");
+  $("ov-hist").setAttribute("aria-label", `Confidence scores for ${fmt(scored.length)} emails; ${fmt(c.auto + c.spot)} at or above ${threshold}`);
+  $("ov-hist").innerHTML = bins.map((n, i) => { const lo = (i + 8) * 5; return `<div title="${lo} to ${lo + 4}: ${n} emails" style="height:${n / maxBin * 100}%;background:${lo >= threshold ? "var(--good)" : lo >= 60 ? "var(--warn)" : "var(--bad)"}"></div>`; }).join("");
+  $("ov-hist-note").textContent = `Green bars clear the bar of ${threshold}. Scores under 60 mean a self-check failed.${(n => n ? ` ${fmt(n)} emails score under 40 and aren't shown.` : "")(scored.filter(r => r.conf.score < 40).length)}`;
+  const reasons = {};
+  BATCH.filter(r => r.route === "below").forEach(r => { const k = r.conf.reason.replace(/^\d+ of \d+ facts/, "Some facts not").replace(/ verified word for word/, " verified").replace(/Spam score [\d.]+ \/ 10/, "Spam score of 1 or more").replace(/Trigger is \d+ days old/, "Trigger is getting old").replace(/Average fact confidence [\d.]+/, "Lower fact confidence"); reasons[k] = (reasons[k] || 0) + 1; });
+  const top = Object.entries(reasons).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  $("ov-reasons").innerHTML = top.length ? `<ul class="reasons">${top.map(([k, n]) => `<li><span>${esc(k)}</span><b>${fmt(n)}</b><span class="bar"><span style="width:${n / top[0][1] * 100}%;background:var(--warn)"></span></span></li>`).join("")}</ul>` : `<p class="note">Nothing falls below the bar.</p>`;
+}
+
+// =====================================================================
+// Review queue (batch)
+// =====================================================================
+const bq = { filter: "human", q: "", sort: "asc", page: 0, open: null };
+const PAGE = 50;
+function renderBatchQueue() {
+  const c = routeBatch();
+  const inFilter = r => bq.filter === "all" ? true : bq.filter === "human" ? ["calibration", "below", "spot"].includes(r.route) : bq.filter === "auto" ? r.route === "auto" : r.route === "stopped";
+  const q = bq.q.toLowerCase();
+  let rows = BATCH.filter(r => inFilter(r) && (!q || (r.company + " " + r.contact + " " + r.state + " " + r.title).toLowerCase().includes(q)));
+  rows.sort((a, b) => { const x = a.conf ? a.conf.score : -1, y = b.conf ? b.conf.score : -1; return bq.sort === "asc" ? x - y : bq.sort === "desc" ? y - x : a.n - b.n; });
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  bq.page = Math.min(bq.page, pages - 1);
+  const view = rows.slice(bq.page * PAGE, bq.page * PAGE + PAGE);
+  const chip = (k, label, n) => `<button class="chipbtn" type="button" data-f="${k}" aria-pressed="${bq.filter === k}">${label}<b>${fmt(n)}</b></button>`;
+  $("bq").innerHTML = `<div class="row spread"><div><h2>Review queue</h2><p class="note">Every email in the batch with its confidence score. Open one to see the email, the score breakdown and the sources behind it.</p></div></div>
+    <div class="row spread">
+      <div class="filters">${chip("human", "Needs a person", c.human)}${chip("auto", "Auto-send", c.auto)}${chip("stopped", "Stopped", c.stopped)}${chip("all", "All", BATCH_SIZE)}</div>
+      <div class="row"><input class="searchbox" type="search" id="bq-q" placeholder="Search name, contact or state" value="${esc(bq.q)}" aria-label="Search the queue">
+        <select id="bq-sort" aria-label="Sort" style="width:auto"><option value="asc"${bq.sort === "asc" ? " selected" : ""}>Lowest confidence first</option><option value="desc"${bq.sort === "desc" ? " selected" : ""}>Highest confidence first</option><option value="order"${bq.sort === "order" ? " selected" : ""}>Send order</option></select></div>
+    </div>
+    <div class="tablewrap"><table class="qtable"><thead><tr><th>Institution</th><th>Writing to</th><th>Confidence</th><th>Route</th><th>Why</th></tr></thead><tbody>
+    ${view.map(r => { const [cls, lbl] = ROUTE[r.route]; const open = bq.open === r.id; const done = batchApproved.has(r.id);
+      return `<tr class="qr" data-id="${r.id}" tabindex="0" aria-expanded="${open}"><td><b>${esc(r.company)}</b><div class="muted">${esc(r.state)} · ${r.assets >= 1 ? "$" + r.assets.toFixed(1) + "B" : "$" + Math.round(r.assets * 1000) + "M"}</div></td>
+        <td>${esc(r.contact)}<div class="muted">${esc(r.title)}</div></td><td>${confBar(r.conf && r.conf.score)}</td>
+        <td><span class="pill ${done ? "good" : cls}">${done ? "Approved" : lbl}</span></td><td class="muted">${esc(r.dq ? dqLabel(r.dq) : r.route === "calibration" ? `Calibration email ${BATCH.filter(x => x.route === "calibration").indexOf(r) + 1} of ${CALIBRATION}` : r.route === "spot" ? "Random 10% spot check" : r.conf.reason)}</td></tr>
+        ${open ? `<tr class="drawer"><td colspan="5">${batchDrawer(r)}</td></tr>` : ""}`; }).join("") || `<tr><td colspan="5" class="note">No emails match.</td></tr>`}
+    </tbody></table></div>
+    <div class="pager"><span>${rows.length ? `${fmt(bq.page * PAGE + 1)} to ${fmt(Math.min(rows.length, bq.page * PAGE + PAGE))} of ${fmt(rows.length)}` : ""}</span><button class="btn ghost" type="button" id="bq-prev" ${bq.page ? "" : "disabled"}>Previous</button><button class="btn ghost" type="button" id="bq-next" ${bq.page < pages - 1 ? "" : "disabled"}>Next</button></div>`;
+  $("bq").querySelectorAll("[data-f]").forEach(b => b.onclick = () => { bq.filter = b.dataset.f; bq.page = 0; bq.open = null; renderBatchQueue(); });
+  const qi = $("bq-q"); qi.oninput = () => { bq.q = qi.value; bq.page = 0; renderBatchQueue(); const n = $("bq-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  $("bq-sort").onchange = e => { bq.sort = e.target.value; bq.page = 0; renderBatchQueue(); };
+  $("bq-prev").onclick = () => { bq.page--; bq.open = null; renderBatchQueue(); };
+  $("bq-next").onclick = () => { bq.page++; bq.open = null; renderBatchQueue(); };
+  $("bq").querySelectorAll("tr.qr").forEach(tr => { const t = () => { bq.open = bq.open === tr.dataset.id ? null : tr.dataset.id; renderBatchQueue(); }; tr.onclick = t; tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); t(); } }; });
+  const ap = $("bq-approve"); if (ap) ap.onclick = e => { e.stopPropagation(); batchApproved.add(ap.dataset.id); save(); renderBatchQueue(); };
+}
+function batchDrawer(r) {
+  const srcs = r.sources.map(id => SOURCE_TYPES.find(t => t.id === id)).map(t => `<span class="pill ${USE_LABEL[t.use][0]}">${esc(t.name)}</span>`).join(" ");
+  if (r.dq) return `<div class="banner bad">Stopped at research: ${esc(dqLabel(r.dq))}. No email is written${r.dq === "over_10b_route_to_enterprise" ? "; routed to enterprise sales" : r.dq === "active_enforcement_action" ? "; a person decides whether to reach out at all" : ""}.</div><p class="note" style="margin-top:8px">Sources checked: ${srcs}</p>`;
+  const e = batchEmail(r);
+  const body = e.body_sentences.map(s => esc(s.text).replace("{SNAPSHOT_LINK}", `<a href="#" onclick="return false">[peer snapshot]</a>`) + s.sources.map(id => `<span class="ref">${esc(id)}</span>`).join("")).join(" ");
+  const done = batchApproved.has(r.id);
+  return `<div class="split">
+    <div class="email"><div class="meta">From: ${esc(SENDER.name)} &lt;${esc(SENDER.address)}&gt; · To: ${esc(r.contact)}, ${esc(r.title)}<br>${bccLine()}</div>
+      <div class="subj">${esc(e.subject)}</div><p>${body}</p>
+      <div class="sig">${esc(SENDER.signature)}\n${esc(SENDER.postal)}\n${esc(optoutLine())}</div></div>
+    <div style="display:grid;gap:12px"><div><h3 style="margin-bottom:6px">Confidence ${r.conf.score}</h3>${breakdownList(r.conf)}</div>
+      <div><h3 style="margin-bottom:6px">Sources checked</h3><div class="chips">${srcs}</div></div>
+      ${r.route === "auto" ? `<p class="note">Sends on its own and logs to HubSpot.</p>` : `<div class="row"><button class="btn" type="button" id="bq-approve" data-id="${r.id}" ${done ? "disabled" : ""}>${done ? "Approved" : "Approve and send"}</button><span class="note">Nothing sends from this demo.</span></div>`}
+    </div></div>`;
+}
+
+// =====================================================================
+// Data sources
+// =====================================================================
+function renderSources() {
+  const stats = Object.fromEntries(SOURCE_TYPES.map(t => [t.id, { accts: 0, facts: 0, ok: 0 }]));
+  BATCH.forEach(r => { r.sources.forEach(s => stats[s].accts++); r.factSources.forEach(f => { stats[f.src].facts++; if (f.ok) stats[f.src].ok++; }); });
+  $("sources").innerHTML = `<h2>Data sources</h2>
+    <p class="note">Where the research agent's evidence comes from in this week's batch, and what each source is allowed to do. Only sources marked "Cited in emails" can back a sentence Hannah writes.</p>
+    <div class="tablewrap"><table><thead><tr><th>Source</th><th>What it gives the agents</th><th>How it's used</th><th>Institutions</th><th>Facts</th><th>Verified</th></tr></thead><tbody>
+    ${SOURCE_TYPES.map(t => { const s = stats[t.id]; const [cls, lbl] = USE_LABEL[t.use]; return `<tr><td><b>${esc(t.name)}</b><div class="src">${esc(t.where)}</div></td><td>${esc(t.gives)}</td><td><span class="pill ${cls}">${lbl}</span></td><td>${fmt(s.accts)}</td><td>${s.facts ? fmt(s.facts) : "–"}</td><td>${s.facts ? Math.round(s.ok / s.facts * 100) + "%" : "–"}</td></tr>`; }).join("")}
+    ${watched.map((w, i) => `<tr><td><b>${esc(w.site)}</b><div class="src">Added by your team ${esc(w.added)}</div></td><td>${esc(w.signal)}${w.note ? `<div class="note">${esc(w.note)}</div>` : ""}</td><td><span class="pill acc">Checked on live runs</span></td><td>–</td><td>–</td><td><button class="btn ghost" type="button" data-rm="${i}">Remove</button></td></tr>`).join("")}
+    </tbody></table></div>
+    <h3>Add a site to check</h3>
+    <form id="site-form" class="addsite" novalidate>
+      <label for="site-url">Site<input id="site-url" placeholder="bankingdive.com" autocomplete="off"></label>
+      <label for="site-signal">What it signals<select id="site-signal"><option>Hiring triggers</option><option>Core or digital-banking changes</option><option>Fraud and scam activity</option><option>Leadership changes</option><option>Mergers and acquisitions</option><option>Financial results</option><option>Other</option></select></label>
+      <label for="site-note">Note for the research agent (optional)<input id="site-note" placeholder="Check the M&amp;A tracker for announced deals"></label>
+      <button class="btn" type="submit">Add site</button>
+    </form>
+    <p class="err" id="site-err" role="alert"></p>
+    <p class="note">Added sites go into the research agent's prompt, and the Add institution form offers them as sources. In production a fetcher pulls these pages for every institution; on this static page, nothing is fetched, so new sites show no counts.</p>`;
+  $("sources").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { watched.splice(+b.dataset.rm, 1); save(); renderSources(); });
+  $("site-url").oninput = () => { $("site-err").textContent = ""; };
+  $("site-form").onsubmit = e => {
+    e.preventDefault();
+    const raw = $("site-url").value.trim().replace(/^https?:\/\//i, "").replace(/\/$/, "");
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(raw)) { $("site-err").textContent = "Enter a site like bankingdive.com"; $("site-url").focus(); return; }
+    if (watched.some(w => w.site.toLowerCase() === raw.toLowerCase())) { $("site-err").textContent = "That site is already on the list."; return; }
+    watched.push({ site: raw, signal: $("site-signal").value, note: $("site-note").value.trim(), added: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }) });
+    save(); renderSources();
+  };
+}
+
+// =====================================================================
+// Worked examples
+// =====================================================================
 function renderStats() {
   const rs = Object.entries(runs).filter(([id, r]) => accounts.some(a => a.id === id) && r && !r.error).map(([, r]) => r);
   const n = s => rs.filter(r => r.status === s).length;
   const facts = rs.reduce((t, r) => t + (r.dossier.facts || []).length, 0);
-  const left = Math.max(0, 100 - approvals);
+  const left = Math.max(0, CALIBRATION - approvals);
   $("stats").innerHTML = [
     `<span class="stat"><b>${rs.length}</b>researched</span>`,
-    `<span class="stat"><b>${n("stopped")}</b>disqualified</span>`,
+    `<span class="stat"><b>${n("stopped")}</b>stopped</span>`,
     `<span class="stat"><b>${rs.length ? (facts / rs.length).toFixed(1) : 0}</b>facts per dossier</span>`,
     `<span class="stat"><b>${n("review")}</b>ready for review</span>`,
-    `<span class="stat"><b>${n("human")}</b>need a human rewrite</span>`,
     `<span class="stat"><b>${n("approved")}</b>approved</span>`,
-    `<span class="stat"><b>${left}</b>${left ? "reviews before 10% sampling" : "on 10% sampling"}</span>`
+    `<span class="stat"><b>${left}</b>${left ? "calibration reviews left" : "on confidence routing"}</span>`
   ].join("");
 }
 function renderQueue() {
-  $("queue").innerHTML = accounts.map(a => `<button class="qitem" type="button" data-id="${a.id}" aria-current="${a.id === selected}">
+  $("queue").innerHTML = accounts.map(a => { const r = runs[a.id]; return `<button class="qitem" type="button" data-id="${a.id}" aria-current="${a.id === selected}">
       <span class="row spread"><span class="name">${esc(a.company)}</span>${pill(a)}</span>
       <span class="meta">${esc(a.contact || "No contact")}, ${esc(a.title || "title unknown")}</span>
-      <span class="meta">${esc(a.country || "")} · ${a.sources.length} source${a.sources.length === 1 ? "" : "s"}</span></button>`).join("");
+      <span class="row spread"><span class="meta">${a.sources.length} source${a.sources.length === 1 ? "" : "s"}</span>${r && r.conf ? confBar(r.conf.score) : ""}</span></button>`; }).join("");
   $("queue").querySelectorAll(".qitem").forEach(b => b.onclick = () => { selected = b.dataset.id; render(); });
 }
-
 function renderDossier(a, r) {
   const d = r.dossier;
   const persona = PERSONAS.find(p => p.id === (d.target_persona && d.target_persona.id));
   return `<div class="agent wide">
-    <div class="head"><h3>1 Research agent: dossier</h3><span class="pill acc">${esc(String(d.segment).replace("_", "/"))}</span></div>
+    <div class="head"><h3>Research: what the agent found</h3><span class="pill acc">${d.segment === "credit_union" ? "Credit union" : d.segment === "community_bank" ? "Community bank" : "Out of scope"}</span></div>
     <dl class="kv">
-      <dt>Makes</dt><dd>${esc(d.what_they_make)}</dd>
-      <dt>Team size</dt><dd>${esc(d.team_size && d.team_size.value || "Unknown")} ${d.team_size && d.team_size.source_url ? `<span class="src">${esc(d.team_size.source_url)}</span>` : ""}</dd>
-      <dt>Art style</dt><dd>${esc(d.art_style || "Unknown")}</dd>
-      <dt>Tool stack</dt><dd>${esc((d.tool_stack || []).join(", ") || "Not named on any page")}</dd>
-      <dt>Acme Corp plugs into</dt><dd>${matchIntegrations(d).length ? matchIntegrations(d).map(i => `<span class="pill ${i.kind === "engine" ? "acc" : ""}">${esc(i.name)}</span>`).join(" ") : "<span class='note'>No matching integration</span>"}</dd>
+      <dt>Who they are</dt><dd>${esc(d.what_they_do)}</dd>
+      <dt>Total assets</dt><dd>${esc(d.assets && d.assets.value || "Unknown")} ${d.assets && d.assets.source_url ? `<span class="src">${esc(d.assets.source_url)}</span>` : ""}</dd>
+      <dt>Systems</dt><dd>${esc((d.core_stack || []).join(", ") || "Not named on any page")}</dd>
+      <dt>Acme Corp connects to</dt><dd>${matchIntegrations(d).length ? matchIntegrations(d).map(i => `<span class="pill ${i.kind === "core" ? "acc" : ""}">${esc(i.name)}</span>`).join(" ") : "<span class='note'>No matching connector</span>"}</dd>
       <dt>Trigger</dt><dd>${esc(d.trigger && d.trigger.signal)}${d.trigger && d.trigger.date ? ` · ${esc(d.trigger.date)}` : ""} <span class="src">${esc(d.trigger && d.trigger.source_url)}</span></dd>
-      <dt>Persona</dt><dd><b>${esc(persona ? persona.name : d.target_persona && d.target_persona.id)}</b>. ${esc(d.target_persona && d.target_persona.reason)}</dd>
-      <dt>Contact</dt><dd>${esc(d.contact && d.contact.name)}, ${esc(d.contact && d.contact.title)} · ${esc(d.contact && d.contact.email)}</dd>
+      <dt>Writing to</dt><dd><b>${esc(persona ? persona.title : d.target_persona && d.target_persona.id)}</b>. ${esc(d.target_persona && d.target_persona.reason)}</dd>
+      <dt>Contact</dt><dd>${esc(d.contact && d.contact.name)} · ${esc(d.contact && d.contact.email)}</dd>
       <dt>Internal pain</dt><dd>${esc((d.internal_pain || []).join("; ") || "None recorded")} <span class="note">(angle only, never cited)</span></dd>
-      <dt>DO NOT GENERATE</dt><dd><div class="chips">${(d.ip_inventory || []).map(t => `<span class="chip-block">${esc(t)}</span>`).join("") || "<span class='note'>Nothing listed</span>"}</div></dd>
+      <dt>Never mention</dt><dd><div class="chips">${(d.do_not_mention || []).map(t => `<span class="chip-block">${esc(t)}</span>`).join("") || "<span class='note'>Nothing listed</span>"}</div></dd>
     </dl>
+    <details class="more"><summary>Every fact and where it came from (${(d.facts || []).length})</summary>
     <div class="tablewrap"><table><thead><tr><th>ID</th><th>Fact and quote</th><th>Source</th><th>Conf.</th><th></th></tr></thead><tbody>
       ${(d.facts || []).map(f => `<tr><td class="id">${esc(f.id)}</td><td>${esc(f.fact)}<br><span class="quote">"${esc(f.quote)}"</span></td><td class="src">${esc(f.source_url)}</td><td>${esc(f.confidence)}</td><td><span class="pill ${f.verified ? "good" : "bad"}">${f.verified ? "Verified" : "Not at URL"}</span></td></tr>`).join("")}
-    </tbody></table></div>
+    </tbody></table></div></details>
     ${checkList(r.dossierChecks)}
   </div>`;
 }
 function renderAsset(r) {
   const s = r.asset;
   if (!s) return "";
-  const endpoint = "POST https://api.acmecorp.com/openapi/v2/text-to-3d";
-  const payload = { mode: "preview", prompt: s.prompt_used, should_remesh: true, target_polycount: s.poly_target };
   return `<div class="agent">
-    <div class="head"><h3>3 Asset agent: Mode A</h3>${s.skipped ? `<span class="pill bad">No sample sent</span>` : `<span class="pill acc">${esc(s.format)} · ${Number(s.poly_target || 0).toLocaleString()} tris</span>`}</div>
-    <dl class="kv"><dt>Sample</dt><dd>${esc(s.concept)}</dd><dt>Why</dt><dd>${esc(s.why)}</dd></dl>
-    <pre>${endpoint}\n${esc(JSON.stringify(payload, null, 2))}</pre>
+    <div class="head"><h3>Peer snapshot</h3>${s.skipped ? `<span class="pill bad">Not linked</span>` : `<span class="pill acc">Public data only</span>`}</div>
+    <p style="margin:0;font-weight:600">${esc(s.headline)}</p>
+    <div class="tablewrap"><table class="snapshot"><thead><tr><th>Metric</th><th>Them</th><th>Peer median</th><th></th></tr></thead><tbody>
+      ${(s.rows || []).map(x => `<tr><td>${esc(x.label)}</td><td class="num">${esc(x.value)}</td><td class="num">${esc(x.peer)}</td><td>${(x.sources || []).map(id => `<span class="ref">${esc(id)}</span>`).join("")}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="note">${esc(s.peer_group)}. ${esc(s.why)}</p>
     ${checkList(r.assetChecks || [])}
-    <dl class="kv"><dt>asset_url</dt><dd class="src">Set by the live call on campaign credits</dd><dt>quality_check</dt><dd>Skipped in the prototype; live runs check poly count and defects, max three tries</dd><dt>Label</dt><dd>AI-generated sample from Acme Corp</dd></dl>
   </div>`;
-}
-function promptLink(a, asset) {
-  const q = new URLSearchParams({ prompt: asset.prompt_used, utm_source: "revel", utm_medium: "email", utm_campaign: "smb-outbound-pilot", utm_content: a.id });
-  return "https://www.acmecorp.com/workspace/text-to-3d?" + q.toString();
 }
 function renderEmail(a, r) {
   const e = r.email;
   if (!e) return "";
   const ok = allowedSourceIds(r.dossier);
-  const link = r.asset && !r.asset.skipped ? promptLink(a, r.asset) : "";
-  const linkHTML = link ? `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(link.slice(0, 64))}…</a>` : "";
-  const body = (e.body_sentences || []).map(s => esc(s.text).replace("{PROMPT_LINK}", linkHTML) +(s.sources || []).map(id => `<span class="ref${ok.has(id) ? "" : " bad"}">${esc(id)}</span>`).join("")).join(" ");
+  const has = r.asset && !r.asset.skipped;
+  const body = (e.body_sentences || []).map(s => esc(s.text).replace("{SNAPSHOT_LINK}", has ? `<a href="#" onclick="return false">[peer snapshot]</a>` : "") + (s.sources || []).map(id => `<span class="ref${ok.has(id) ? "" : " bad"}">${esc(id)}</span>`).join("")).join(" ");
   const sourceOf = id => {
     const f = (r.dossier.facts || []).find(x => x.id === id); if (f) return f.source_url;
     const p = PROOF.find(x => x.id === id); if (p) return `${p.text} (${p.src})`;
     const l = LINES.find(x => x.id === id); if (l) return `Approved line: ${l.text}`;
-    const ig = INTEGRATIONS.find(x => x.id === id); if (ig) return `${ig.name} integration, supported ${ig.versions} (acmecorp.com/integrations)`;
+    const ig = INTEGRATIONS.find(x => x.id === id); if (ig) return `${ig.name} connector`;
     if (id === "PERSONA") return "Persona table: lead angle, pride or trust line";
     return "Not found";
   };
   return `<div class="agent">
-    <div class="head"><h3>2 Writing agent: touch 1</h3><span class="pill">${esc(e.cta_type)}</span></div>
+    <div class="head"><h3>First email from Hannah</h3><span class="pill">${esc(String(e.cta_type).replace(/_/g, " "))}</span></div>
     <div class="email">
-      <div class="meta">From: ${esc(SENDER.name)} &lt;${esc(SENDER.address)}&gt; · To: ${esc(r.dossier.contact && r.dossier.contact.email)}</div>
+      <div class="meta">From: ${esc(SENDER.name)} &lt;${esc(SENDER.address)}&gt; · To: ${esc(r.dossier.contact && r.dossier.contact.email)}<br>${bccLine()}</div>
       <div class="subj">${esc(e.subject)}</div>
       <p>${body}</p>
-      <div class="sig">${esc(SENDER.signature)}\n${esc(SENDER.postal)}\n${esc(SENDER.optout)}</div>
+      <div class="sig">${esc(SENDER.signature)}\n${esc(SENDER.postal)}\n${esc(optoutLine())}</div>
     </div>
-    ${link ? `<p class="note">The link opens Acme Corp's Text to 3D workspace with the prompt for "${esc(r.asset.concept)}" already loaded, tagged for attribution. It assumes Acme Corp supports a prompt parameter; until it does, it points at a tracked landing page that preloads the same prompt and its preview.</p>` : ""}
-    <details open><summary class="note">Claim map: each sentence and its source</summary>
-      <div class="tablewrap"><table><tbody>${(e.body_sentences || []).filter(s => (s.sources || []).length).map(s => `<tr><td>${esc(s.text.replace("{PROMPT_LINK}", "[prefilled prompt link]"))}</td><td>${s.sources.map(id => `<div><span class="ref${ok.has(id) ? "" : " bad"}">${esc(id)}</span> <span class="src">${esc(sourceOf(id))}</span></div>`).join("")}</td></tr>`).join("")}</tbody></table></div>
+    <details class="more"><summary>Claim map: each sentence and its source</summary>
+      <div class="tablewrap"><table><tbody>${(e.body_sentences || []).filter(s => (s.sources || []).length).map(s => `<tr><td>${esc(s.text.replace("{SNAPSHOT_LINK}", "[peer snapshot link]"))}</td><td>${s.sources.map(id => `<div><span class="ref${ok.has(id) ? "" : " bad"}">${esc(id)}</span> <span class="src">${esc(sourceOf(id))}</span></div>`).join("")}</td></tr>`).join("")}</tbody></table></div>
     </details>
     ${r.firstDraftFailures ? `<p class="note">First draft failed: ${esc(r.firstDraftFailures.join("; "))}. Rewritten once.</p>` : ""}
-    <h3>Self-check</h3>${checkList(r.emailChecks || [])}
+    <details class="more"><summary>Self-check (${(r.emailChecks || []).filter(c => c.ok).length} of ${(r.emailChecks || []).length} pass)</summary>${checkList(r.emailChecks || [])}</details>
   </div>`;
 }
 function renderGate(r) {
   const canApprove = r.status === "review";
+  const conf = r.conf;
+  const routeTxt = approvals < CALIBRATION ? `Calibration: a person approves every email until ${CALIBRATION} are approved (${approvals} so far). After that, confidence ${threshold} or higher sends on its own, with a 10% spot check.` : conf && conf.score >= threshold ? `Confidence ${conf.score} clears the bar of ${threshold}, so this would send on its own.` : `Confidence ${conf ? conf.score : "–"} is below ${threshold}, so a person decides.`;
   return `<div class="agent wide">
-    <div class="head"><h3>Human gate</h3>${pill(accounts.find(x => x.id === selected))}</div>
-    <p class="note">${r.status === "human" ? "The self-check still fails after one rewrite, so a person rewrites it before it can be approved." : approvals < 100 ? `A person approves every email until 100 are approved (${approvals} so far), then a 10% random sample. Sending pauses if the QA pass rate drops below 95%, complaints pass 0.1%, or any IP rule breaks.` : "Past 100 approvals: a 10% random sample is reviewed."}</p>
-    <div class="row"><button class="btn" type="button" id="approve" ${canApprove ? "" : "disabled"}>${r.status === "approved" ? "Approved" : "Approve for the pilot send"}</button><span class="note">Nothing sends from this prototype.</span></div>
+    <div class="head"><h3>Confidence and your review</h3>${conf ? confBar(conf.score) : ""}</div>
+    <div class="split"><div>${conf ? breakdownList(conf) : ""}</div>
+      <div style="display:grid;gap:10px;align-content:start"><p class="note">${r.status === "human" ? "A self-check still fails after one rewrite, so a person rewrites it before it can be approved." : esc(routeTxt)}</p>
+      <div class="row"><button class="btn" type="button" id="approve" ${canApprove ? "" : "disabled"}>${r.status === "approved" ? "Approved" : "Approve and send"}</button><span class="note">Nothing sends from this demo.</span></div></div></div>
   </div>`;
 }
 function renderDetail() {
   const a = accounts.find(x => x.id === selected);
   const el = $("detail");
-  if (!a) { el.innerHTML = `<p class="empty">Add an account to start.</p>`; return; }
+  if (!a) { el.innerHTML = `<p class="empty">Add an institution to start.</p>`; return; }
   const r = runs[a.id];
   const head = `<div class="row spread"><div><h2>${esc(a.company)}</h2><p class="note">${esc(a.contact || "")}${a.title ? ", " + esc(a.title) : ""} · ${esc(a.domain || "")} · ${esc(a.country || "")}</p></div>
     <div class="row">${pill(a)}<button class="btn${r ? " ghost" : ""}" type="button" id="run-one" ${busy[a.id] ? "disabled" : ""}>${r ? "Run again" : "Run agents"}</button><button class="btn ghost" type="button" id="remove-one">Remove</button></div></div>
-    <details><summary class="note">Sources the research agent may read (${a.sources.length})</summary>${a.sources.map(s => `<p class="src">${esc(s.url)}</p><pre>${esc(s.text)}</pre>`).join("")}${a.pain ? `<p class="note">Employee-review themes: ${esc(a.pain)}</p>` : ""}</details>`;
+    <details class="more"><summary>Pages the research agent may read (${a.sources.length})</summary>${a.sources.map(s => `<p class="src">${esc(s.url)}</p><pre>${esc(s.text)}</pre>`).join("")}${a.pain ? `<p class="note">Employee-review themes: ${esc(a.pain)}</p>` : ""}</details>`;
   let body = "";
-  if (busy[a.id] && !r) body = `<p class="note"><span class="spinner"></span> ${esc(busy[a.id])}… research, the sample and the email usually take one to two minutes.</p>`;
-  else if (!r) body = `<p class="empty">Not run yet. Run agents builds the dossier, checks disqualifiers, picks a sample and drafts touch 1.</p>`;
+  if (busy[a.id] && !r) body = `<p class="note"><span class="spinner"></span> ${esc(busy[a.id])}… research, the snapshot and the email usually take one to two minutes.</p>`;
+  else if (!r) body = `<p class="empty">Not run yet. Run agents builds the dossier, checks stop conditions, builds a peer snapshot, drafts the first email and scores it.</p>`;
   else if (r.error) body = `<div class="banner bad">The run stopped: ${esc(r.error)}.</div>`;
-  else if (r.disqualified) body = `<div class="banner bad">Stopped and logged: ${esc(r.dossier.disqualifiers.map(dqLabel).join(", "))}. ${r.dossier.disqualifiers.includes("over_200_route_to_abs") ? "Routed to account-based sales." : r.dossier.disqualifiers.includes("public_anti_ai_stance") ? "Logged as a listening signal, not a lead." : "No email is written."}</div><div class="agents">${renderDossier(a, r)}</div>`;
-  else body = `<div class="agents">${renderDossier(a, r)}${renderEmail(a, r)}${renderAsset(r)}${renderGate(r)}</div>`;
+  else if (r.disqualified) body = `<div class="banner bad">Stopped and logged: ${esc(r.dossier.disqualifiers.map(dqLabel).join(", "))}. ${r.dossier.disqualifiers.includes("recent_competitor_contract") ? "HubSpot gets a check-in task 11 months before the contract renews." : r.dossier.disqualifiers.includes("over_10b_route_to_enterprise") ? "Routed to enterprise sales." : "No email is written."}</div><div class="agents">${renderDossier(a, r)}</div>`;
+  else body = `<div class="agents">${renderGate(r)}${renderEmail(a, r)}${renderAsset(r)}${renderDossier(a, r)}</div>`;
   el.innerHTML = head + body;
   $("run-one").onclick = () => runAccount(a);
   $("remove-one").onclick = () => { accounts = accounts.filter(x => x.id !== a.id); delete runs[a.id]; selected = accounts[0] ? accounts[0].id : null; save(); render(); };
@@ -940,19 +1371,19 @@ function renderDetail() {
 }
 
 function renderLibrary() {
-  $("library").innerHTML = `<h2>Fixed context the agents load</h2>
-    <p class="note">From the PRD. The writing and reply agents can only use these lines; anything else goes to a person.</p>
-    <h3>Persona table</h3>
-    <div class="tablewrap"><table><thead><tr><th>Persona</th><th>Role</th><th>Signals</th><th>Lead angle</th><th>Pride</th><th>Trust line</th><th>First CTA</th></tr></thead><tbody>
-    ${PERSONAS.map(p => `<tr><td><b>${esc(p.name)}</b><br><span class="note">${esc(p.seg)}</span></td><td>${esc(p.role)}</td><td>${esc(p.signals)}</td><td>${esc(p.angle)}</td><td>${esc(p.pride)}</td><td>${esc(p.trust)}</td><td>${esc(p.cta.replace(/_/g, " "))}${p.cold ? "" : " <span class='pill warn'>not cold</span>"}</td></tr>`).join("")}
+  $("library").innerHTML = `<h2>What the agents are allowed to say</h2>
+    <p class="note">The writing and reply agents can only use these lines; anything else goes to a person.</p>
+    <h3>Personas</h3>
+    <div class="tablewrap"><table><thead><tr><th>Persona</th><th>Role</th><th>Signals</th><th>Lead angle</th><th>Pride</th><th>Trust line</th><th>First offer</th></tr></thead><tbody>
+    ${PERSONAS.map(p => `<tr><td><b>${esc(p.name)}</b><br><span class="note">${esc(p.title)}</span></td><td>${esc(p.role)}</td><td>${esc(p.signals)}</td><td>${esc(p.angle)}</td><td>${esc(p.pride)}</td><td>${esc(p.trust)}</td><td>${esc(p.cta.replace(/_/g, " "))}${p.cold ? "" : " <span class='pill warn'>not cold</span>"}</td></tr>`).join("")}
     </tbody></table></div>
     <h3>Approved proof points</h3>
     <div class="tablewrap"><table><tbody>${PROOF.map(p => `<tr><td class="id">${p.id}</td><td>${esc(p.text)}</td><td>${esc(p.use)}</td><td class="src">${esc(p.src)}</td></tr>`).join("")}</tbody></table></div>
     <h3>Approved lines</h3>
     <div class="tablewrap"><table><tbody>${LINES.map(l => `<tr><td class="id">${l.id}</td><td>${esc(l.text)}</td></tr>`).join("")}</tbody></table></div>
-    <h3>Acme Corp integrations (cited when the account names the tool)</h3>
-    <div class="tablewrap"><table><tbody>${INTEGRATIONS.map(i => `<tr><td class="id">${i.id}</td><td>${esc(i.name)}</td><td>${esc(i.kind)}</td><td>${esc(i.versions)}</td><td>${esc(i.line)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="note">When a job post or page names a game engine, the email must name Acme Corp's plugin for it. Code fails the draft otherwise.</p>
+    <h3>Acme Corp connectors (cited when the institution names the system)</h3>
+    <div class="tablewrap"><table><tbody>${INTEGRATIONS.map(i => `<tr><td class="id">${i.id}</td><td>${esc(i.name)}</td><td>${esc(i.kind)}</td><td>${esc(i.line)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">When a page names the institution's core, the email must name Acme Corp's connector for it. Code fails the draft otherwise.</p>
     <h3>Banned (checked by code on every draft)</h3>
     <ul class="checks">${BANNED.map(b => `<li><span class="pill bad">Ban</span><span>${esc(b.why)}</span></li>`).join("")}</ul>
     <h3>Approved FAQ for the reply agent</h3>
@@ -960,19 +1391,37 @@ function renderLibrary() {
 }
 function renderGuard() {
   $("guard").innerHTML = `<h2>Guardrails</h2>
-    <dl class="kv">
-      <dt>Sender</dt><dd>${esc(SENDER.signature)} From ${esc(SENDER.address)}. Revel never claims to be human and never uses a headshot.</dd>
-      <dt>Spam score</dt><dd>Code scores every draft from 0 to 10 for spam-filter triggers: sales and urgency phrases, guarantee and money language, all-caps words, fake Re: subjects, repeated punctuation, extra links and thin text around a link. Under 3 passes, 3 to 5 needs a person to look, 5 or more sends the draft back for a rewrite.</dd>
-      <dt>CAN-SPAM</dt><dd>Real sender, physical address and working opt-out on every email, added by code.</dd>
-      <dt>Region</dt><dd>US contacts only during the pilot. UK, EU, Ireland, Australia and New Zealand wait for a consent review.</dd>
+    <h3>HubSpot logging and opt-outs</h3>
+    <form id="hs-form" class="grid2" novalidate>
+      <label for="hs-bcc">HubSpot BCC logging address<input id="hs-bcc" type="email" placeholder="12345678@bcc.hubspot.com" value="${esc(hubspot.bcc)}" autocomplete="off"></label>
+      <label for="hs-portal">HubSpot account ID (optional)<input id="hs-portal" inputmode="numeric" placeholder="12345678" value="${esc(hubspot.portal)}" autocomplete="off"></label>
+      <div class="row"><button class="btn" type="submit">Save HubSpot settings</button><span class="note" id="hs-msg" role="status"></span></div>
+    </form>
+    <p class="err" id="hs-err" role="alert"></p>
+    <p class="note">Every email Hannah sends, automatic or approved, BCCs this address so HubSpot logs it on the contact's timeline. You'll find it in your HubSpot email logging settings. Until it's set, sending stays paused.</p>
+    <dl class="kv" style="margin-top:12px">
+      <dt>Opt-outs</dt><dd>HubSpot manages them. Every email's footer carries HubSpot's subscription preferences link, and a "stop" or "remove me" reply sets the contact's HubSpot subscription status to unsubscribed. Before every send, code checks that status and skips anyone opted out on any domain.</dd>
+      <dt>Sender</dt><dd>${esc(SENDER.signature)} From ${esc(SENDER.address)}. Hannah never claims to be human and never uses a headshot.</dd>
+      <dt>Confidence routing</dt><dd>A person reviews the first ${CALIBRATION} emails that pass research. After that, emails scoring <span class="thr-val">${threshold}</span> or higher send on their own (set the bar on the Overview tab), a 10% random sample of those still goes to a person, and anything lower waits for review.</dd>
+      <dt>Spam score</dt><dd>Code scores every draft from 0 to 10 for spam-filter triggers. Under 3 passes, 3 to 5 needs a look, 5 or more sends the draft back for one rewrite.</dd>
+      <dt>CAN-SPAM</dt><dd>Real sender, physical address and HubSpot's working opt-out on every email, added by code.</dd>
+      <dt>Region</dt><dd>US institutions and contacts only during the pilot.</dd>
       <dt>Volume</dt><dd>Warmed secondary domains, 30 to 50 emails per inbox per day.</dd>
-      <dt>Human review</dt><dd>Every email until 100 are approved, then a 10% random sample.</dd>
-      <dt>Kill switches</dt><dd>Sending pauses if the QA pass rate drops below 95%, spam complaints pass 0.1%, or any IP rule breaks.</dd>
-      <dt>IP</dt><dd>No generation from a prospect's characters, logos, products, screenshots, store photos or concept art without written permission. No public posting of any sample without separate permission. Every sample is labeled AI-generated.</dd>
+      <dt>Kill switches</dt><dd>Sending pauses if the spot-check pass rate drops below 95%, spam complaints pass 0.1%, or any email mentions an incident or enforcement action.</dd>
+      <dt>Data</dt><dd>The snapshot uses public call report data only. Hannah never asks for or accepts customer or member data by email; offers go to a person who sets up an NDA and a secure transfer.</dd>
     </dl>
-    <p class="note">The list starts with ${COMPETITOR_DOMAINS.length} AI 3D vendor domains: Tripo, Rodin, Hunyuan3D, CSM, Kaedim, Sloyd, 3D AI Studio, Alpha3D, Luma AI, Spline, Masterpiece X, Neural4D, Backflip, Hitem3D, Customuse, Fast3D and 3DFY. Research checks the company domain and the contact's email domain against it.</p>
-    <label for="supp">Shared suppression list: customers, unsubscribes, anti-AI replies and competitors (one domain per line)<textarea id="supp" rows="5">${esc(suppression.join("\n"))}</textarea></label>
-    <div class="row"><button class="btn" type="button" id="save-supp">Save list</button><span class="note" id="supp-msg"></span></div>`;
+    <p class="note">The suppression list starts with ${COMPETITOR_DOMAINS.length} fraud, risk and identity vendor domains. Research checks the institution's domain and the contact's email domain against it.</p>
+    <label for="supp">Shared suppression list: customers, competitors and domains to skip (one per line). Unsubscribes live in HubSpot.<textarea id="supp" rows="5">${esc(suppression.join("\n"))}</textarea></label>
+    <div class="row"><button class="btn" type="button" id="save-supp">Save list</button><span class="note" id="supp-msg" role="status"></span></div>`;
+  $("hs-bcc").oninput = () => { $("hs-err").textContent = ""; $("hs-msg").textContent = ""; };
+  $("hs-form").onsubmit = e => {
+    e.preventDefault();
+    const bcc = $("hs-bcc").value.trim(), portal = $("hs-portal").value.trim();
+    if (bcc && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(bcc)) { $("hs-err").textContent = "Enter a valid email address, like 12345678@bcc.hubspot.com"; $("hs-bcc").focus(); return; }
+    if (portal && !/^\d+$/.test(portal)) { $("hs-err").textContent = "The account ID is numbers only."; $("hs-portal").focus(); return; }
+    hubspot = { bcc, portal }; save(); render(); renderBatchQueue();
+    $("hs-msg").textContent = bcc ? (/hubspot/i.test(bcc) ? "Saved. Every email now BCCs this address." : "Saved. That doesn't look like a HubSpot address; check it in HubSpot.") : "Cleared. Sending stays paused until an address is set.";
+  };
   $("save-supp").onclick = () => {
     suppression = $("supp").value.split("\n").map(s => s.trim()).filter(Boolean);
     accounts.forEach(a => { const r = runs[a.id]; if (r && !r.error) runs[a.id] = evaluate(a, r); });
@@ -996,28 +1445,17 @@ $("route-btn").onclick = async () => {
   const d = r && r.dossier;
   const sent = r && r.email ? `${r.email.subject}\n${r.email.body_sentences.map(s => s.text).join(" ")}` : "";
   $("route-btn").disabled = true;
-  $("reply-out").innerHTML = `<p class="note"><span class="spinner"></span> Reply agent is reading it…</p>`;
+  $("reply-out").innerHTML = `<p class="note"><span class="spinner"></span> The reply agent is reading it…</p>`;
   try {
     const o = await ask(PROMPTS.reply(text, a, d, sent), "default");
     const human = (o.confidence || 0) < 0.8;
-    if (["unsubscribe_legal", "anti_ai"].includes(o.category) && a && a.domain) {
-      o.crm_update = Object.assign({}, o.crm_update, { suppress: true, sequence: "stop" });
-      if (!suppression.includes(a.domain)) { suppression.push(a.domain); save(); }
-    }
-    if (o.category === "unsubscribe_legal" && !/legal|lawyer|attorney|complaint/i.test(text)) o.draft = "";
-    let modeB = "";
-    if (o.category === "sketch_submitted") {
-      modeB = o.permission_confirmed
-        ? `<h3>Asset agent: Mode B (consented)</h3><pre>POST https://api.acmecorp.com/openapi/v1/image-to-3d\n${esc(JSON.stringify({ image_url: "<their uploaded sketch, stored privately>", should_remesh: true, should_texture: true }, null, 2))}</pre>
-           <p class="note">Generates from their sketch only because they said yes in writing. The model goes to a private workspace and a private link; their input isn't used for training and is deleted on request. A person reviews before the link goes out.</p>`
-        : `<div class="banner">No written permission yet, so Mode B does not run. Revel asks first.</div>`;
-    }
-    $("reply-out").innerHTML = `<div class="row"><span class="pill acc">${esc(String(o.category).replace(/_/g, " "))}</span><span class="pill ${human ? "bad" : "good"}">Confidence ${Math.round((o.confidence || 0) * 100)}%</span>${human ? `<span class="pill bad">Below 0.8: a person decides</span>` : ""}</div>
+    if (o.category === "unsubscribe_legal") { o.crm_update = Object.assign({}, o.crm_update, { suppress: true, sequence: "stop" }); if (!/legal|lawyer|attorney|complaint/i.test(text)) o.draft = ""; }
+    const dataPanel = o.category === "data_offered" ? `<div class="banner">Hannah doesn't accept customer or member data by email. ${esc(HANDOFF.team)} sets up an NDA and a secure transfer, then runs a full assessment in an isolated workspace.</div>` : "";
+    $("reply-out").innerHTML = `<div class="row"><span class="pill acc">${esc(String(o.category).replace(/_/g, " "))}</span><span class="pill ${human ? "bad" : "good"}">Confidence ${Math.round((o.confidence || 0) * 100)}%</span>${human ? `<span class="pill bad">Below 80%: a person decides</span>` : ""}</div>
       <dl class="kv"><dt>Action</dt><dd>${esc(o.action_taken)}</dd><dt>Hand to</dt><dd>${esc(o.handoff_to || "No handoff; the agent handles it")}</dd>
-      <dt>Lead status</dt><dd>${esc(o.crm_update && o.crm_update.lead_status)}</dd><dt>Sequence</dt><dd>${esc(o.crm_update && o.crm_update.sequence)}</dd>
-      <dt>Suppress</dt><dd>${o.crm_update && o.crm_update.suppress ? `Yes, ${esc(a ? a.domain : "")} added to the shared list` : "No"}</dd><dt>CRM note</dt><dd>${esc(o.crm_update && o.crm_update.note)}</dd></dl>
-      ${o.draft ? `<h3>Revel's draft</h3><pre>${esc(o.draft)}\n\n${esc(SENDER.signature)}</pre>` : `<p class="note">No reply is sent.</p>`}
-      ${modeB}`;
+      <dt>HubSpot</dt><dd>${esc(o.crm_update && o.crm_update.lead_status)}${o.crm_update && o.crm_update.suppress ? ". Subscription status set to unsubscribed" : ""}</dd><dt>Sequence</dt><dd>${esc(o.crm_update && o.crm_update.sequence)}</dd><dt>Note</dt><dd>${esc(o.crm_update && o.crm_update.note)}</dd></dl>
+      ${o.draft ? `<h3>Hannah's draft</h3><pre>${esc(o.draft)}\n\n${esc(SENDER.signature)}</pre>` : `<p class="note">No reply is sent.</p>`}
+      ${dataPanel}`;
   } catch (e) {
     $("reply-out").innerHTML = `<div class="banner bad">The reply agent couldn't run: ${esc(errorCopy(e))}.</div>`;
   }
@@ -1025,21 +1463,28 @@ $("route-btn").onclick = async () => {
 };
 
 // Tabs
+const VIEWS = ["overview", "queue", "bench", "replies", "sources", "library", "guard"];
 document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
-  ["bench", "replies", "library", "guard"].forEach(v => $("view-" + v).classList.toggle("hidden", "tab-" + v !== b.id));
+  VIEWS.forEach(v => $("view-" + v).classList.toggle("hidden", "tab-" + v !== b.id));
 });
 
-// Add account
-function sourceRow(i) {
+// Add institution
+function sourceRow(i, url) {
   const div = document.createElement("div");
   div.className = "source";
-  div.innerHTML = `<label for="src-url-${i}">Source URL<input id="src-url-${i}" class="src-url" type="url" placeholder="https://store.steampowered.com/app/…"></label>
+  div.innerHTML = `<label for="src-url-${i}">Source URL<input id="src-url-${i}" class="src-url" type="url" placeholder="https://www.bankname.com/careers/fraud-analyst" value="${esc(url || "")}"></label>
     <label for="src-text-${i}">Page text: paste what's on the page<textarea id="src-text-${i}" class="src-text" rows="4"></textarea></label>`;
   return div;
 }
 let srcCount = 0;
-$("add-btn").onclick = () => { $("add-form").reset(); $("f-sources").innerHTML = ""; srcCount = 0; $("f-sources").append(sourceRow(srcCount++)); $("add-dialog").showModal(); };
+$("add-btn").onclick = () => {
+  $("add-form").reset(); $("f-sources").innerHTML = ""; srcCount = 0; $("f-sources").append(sourceRow(srcCount++));
+  $("f-watch-wrap").classList.toggle("hidden", !watched.length);
+  $("f-watch").innerHTML = watched.map((w, i) => `<button class="chipbtn" type="button" data-w="${i}">${esc(w.site)}</button>`).join("");
+  $("f-watch").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { const row = sourceRow(srcCount++, "https://" + watched[+b.dataset.w].site); $("f-sources").append(row); row.querySelector("textarea").focus(); });
+  $("add-dialog").showModal();
+};
 $("add-source").onclick = () => $("f-sources").append(sourceRow(srcCount++));
 $("add-cancel").onclick = () => $("add-dialog").close();
 $("add-form").addEventListener("submit", e => {
@@ -1057,16 +1502,14 @@ function render() { renderStats(); renderQueue(); renderDetail(); renderReplyOpt
 
 // Boot
 accounts.forEach(a => { const r = runs[a.id]; if (r && !r.error) runs[a.id] = evaluate(a, r); });
-renderLibrary(); renderGuard(); render();
+renderOverview(); renderBatchQueue(); renderSources(); renderLibrary(); renderGuard(); render();
 if (window.claude && typeof window.claude.use === "function") {
-  window.claude.use("sample").then(s => { sample = s; if (!s) showBanner("Claude isn't available in this view, so the agents can't run here. The examples show finished runs: Lanternfish and Blue Hour reach human review, and Kiln & Crane is stopped at research."); });
+  window.claude.use("sample").then(s => { sample = s; if (!s) showBanner(NO_CLAUDE); });
 } else {
-  showBanner("Claude isn't available in this view, so the agents can't run here. The examples show finished runs: Lanternfish and Blue Hour reach human review, and Kiln & Crane is stopped at research.");
+  showBanner(NO_CLAUDE);
 }
 </script>
-<!-- Product tour for the public demo: an intro and the four things worth seeing. It opens on a first visit
-     (or with ?tour in the URL); the ribbon's "Take the tour" button reopens it. As you step through, the page
-     behind it switches to the matching tab and example account. Every detail comes from the example runs. -->
+
 <style>
 .ribbon .tour-open { font: 600 13px var(--body); color: var(--panel); background: var(--accent); border: 0; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .ribbon .tour-open:hover, .ribbon .tour-open:focus-visible { filter: brightness(1.12); }
@@ -1164,7 +1607,9 @@ html.tour-on { overflow: hidden; }
   .tour-steps button { transition: none; }
 }
 @media print { .tour, .tour-open { display: none !important; } }
+.tour-visual .metrics .n { font-size: 22px; }
 </style>
+
 <script>
 (() => {
   // Fresh copies of the example runs, checked by the same code the page uses, so the tour never
@@ -1174,113 +1619,108 @@ html.tour-on { overflow: hidden; }
     if (facts) return facts;
     const accts = examples();
     const byId = Object.fromEntries(accts.map(a => [a.id, a]));
-    const lf = evaluate(byId.ex1, exampleRun());
-    const kc = evaluate(byId.ex2, exampleRunKiln());
-    const spam = (lf.emailChecks || []).find(c => /^Spam score/.test(c.label));
-    const persona = PERSONAS.find(p => p.id === lf.dossier.target_persona.id);
-    const trig = lf.dossier.trigger;
-    const age = Math.round((Date.now() - new Date(trig.date)) / DAY);
-    const stopFact = (kc.dossier.facts || []).find(f => /AI/.test(f.fact));
+    const ph = evaluate(byId.ex1, exampleRun());
+    const cr = evaluate(byId.ex2, exampleRunCedar());
+    const spam = (ph.emailChecks || []).find(c => /^Spam score/.test(c.label));
+    const persona = PERSONAS.find(p => p.id === ph.dossier.target_persona.id);
+    const age = Math.round((Date.now() - new Date(ph.dossier.trigger.date)) / DAY);
+    const stopFact = (cr.dossier.facts || [])[0];
     facts = {
-      lf: { a: byId.ex1, r: lf, persona, age, trig, verified: lf.dossier.facts.filter(f => f.verified).length, total: lf.dossier.facts.length,
+      ph: { a: byId.ex1, r: ph, persona, age, verified: ph.dossier.facts.filter(f => f.verified).length, total: ph.dossier.facts.length,
         spam: spam ? (spam.label.match(/Spam score ([\d.]+)/) || [])[1] : null,
-        passed: (lf.emailChecks || []).filter(c => c.ok).length, checks: (lf.emailChecks || []).length },
-      kc: { a: byId.ex2, r: kc, quote: stopFact && stopFact.quote, url: stopFact && stopFact.source_url },
-      personas: PERSONAS.length, proof: PROOF.length,
+        passed: (ph.emailChecks || []).filter(c => c.ok).length, checks: (ph.emailChecks || []).length },
+      cr: { a: byId.ex2, r: cr, quote: stopFact && stopFact.quote, url: stopFact && stopFact.source_url }
     };
     return facts;
   }
-
   const ok = (label, cls = "good", txt = "Pass") => `<div><span class="pill ${cls}">${txt}</span><span>${esc(label)}</span></div>`;
 
   function introVisual() {
-    const stages = [
-      ["1 Research", "A sourced dossier from public pages"],
-      ["3 Asset", "A sample prompt in their genre"],
-      ["2 Writing", "Touch one, every sentence sourced"],
-      ["Human gate", "A person approves before anything sends", "gate"],
-      ["4 Reply", "Nine categories, safe actions only"],
-    ];
+    const stages = [["Research", "Public pages into a sourced dossier"], ["Snapshot", "Peer comparison from call reports"], ["Write", "Hannah drafts to the CFO, CIO or CISO"], ["Score", "Confidence from 0 to 100"], ["Send or review", "High scores send; the rest wait for a person", "gate"]];
     return `<div><div class="tv-pipe">${stages.map(([b, s, c]) => `<div class="tv-stage ${c || ""}"><b>${b}</b><span>${s}</span></div>`).join("")}</div>
       <div class="tv-codeline"><code>{ strict JSON }</code> Each agent returns a fixed schema, and code, not the model, decides what passes.</div></div>`;
   }
-
+  function batchVisual() {
+    const c = routeBatch();
+    return `<div style="display:grid;gap:10px"><div class="metrics">
+      <div class="metric"><span class="lbl">Researched</span><span class="n">${fmt(BATCH_SIZE)}</span></div>
+      <div class="metric good"><span class="lbl">Sent automatically</span><span class="n">${fmt(c.auto)}</span></div>
+      <div class="metric warn"><span class="lbl">Need a person</span><span class="n">${fmt(c.human)}</span></div>
+      <div class="metric bad"><span class="lbl">Stopped</span><span class="n">${fmt(c.stopped)}</span></div></div>
+      <div class="tv-box tv-checks"><span class="tv-label">Each email's confidence, from code</span>${ok("Facts verified word for word, and how sure the agent was")}${ok("Trigger freshness and the right persona")}${ok("Spam score, sourced claims, the core connector")}</div></div>`;
+  }
   function dossierVisual(f) {
-    const d = f.lf.r.dossier;
+    const d = f.ph.r.dossier;
     return `<div class="tv-dossier">
-      <div class="tv-box"><span class="tv-label">${esc(f.lf.a.company)} dossier</span>
-        <dl class="kv"><dt>Makes</dt><dd>${esc(d.what_they_make)}</dd><dt>Team</dt><dd>${esc(d.team_size.value)} people</dd>
-        <dt>Stack</dt><dd>${esc(d.tool_stack.join(", "))}</dd><dt>Write to</dt><dd>${esc(d.contact.name)}, ${esc(d.contact.title)}<br><span class="note">${esc(f.lf.persona ? f.lf.persona.role : "")} persona</span></dd></dl>
-        <div class="tv-trigger" style="margin-top:8px">Trigger, ${f.lf.age} days old: ${esc(d.trigger.signal)}<small>${esc(d.trigger.source_url.replace(/^https?:\/\//, ""))}</small></div>
+      <div class="tv-box"><span class="tv-label">${esc(f.ph.a.company)} dossier</span>
+        <dl class="kv"><dt>Who</dt><dd>${esc(d.what_they_do)}</dd><dt>Assets</dt><dd>${esc(d.assets.value)}</dd>
+        <dt>Systems</dt><dd>${esc(d.core_stack.join(", "))}</dd><dt>Write to</dt><dd>${esc(d.contact.name)}, ${esc(f.ph.persona ? f.ph.persona.title : "")}</dd></dl>
+        <div class="tv-trigger" style="margin-top:8px">Trigger, ${f.ph.age} days old: ${esc(d.trigger.signal)}<small>${esc(d.trigger.source_url.replace(/^https?:\/\//, ""))}</small></div>
       </div>
       <div style="display:grid;gap:8px;align-content:start">
         <div class="tv-box"><span class="tv-label">Facts, quoted word for word</span>
-          ${d.facts.slice(0, 2).map(x => `<div class="tv-fact"><span class="ref">${esc(x.id)}</span> ${esc(x.fact)}<span class="quote">“${esc(x.quote)}”</span></div>`).join("")}
-          <div class="tv-fact note">${f.lf.verified} of ${f.lf.total} verified against their source</div></div>
-        <div class="tv-box"><span class="tv-label">Do not generate</span><div class="chips">${d.ip_inventory.map(t => `<span class="chip-block">${esc(t)}</span>`).join("")}</div></div>
+          ${d.facts.slice(4, 6).map(x => `<div class="tv-fact"><span class="ref">${esc(x.id)}</span> ${esc(x.fact)}<span class="quote">“${esc(x.quote)}”</span></div>`).join("")}
+          <div class="tv-fact note">${f.ph.verified} of ${f.ph.total} verified against their source</div></div>
+        <div class="tv-box"><span class="tv-label">Never mention</span><div class="chips">${d.do_not_mention.map(t => `<span class="chip-block">${esc(t)}</span>`).join("")}</div></div>
       </div></div>`;
   }
-
   function emailVisual(f) {
-    const r = f.lf.r, e = r.email;
+    const r = f.ph.r, e = r.email;
     const allowed = allowedSourceIds(r.dossier);
-    const sent = e.body_sentences.slice(0, 4).map(s => esc(s.text.replace("{PROMPT_LINK}", "[prompt link]")) + s.sources.map(id => `<span class="ref${allowed.has(id) ? "" : " bad"}">${esc(id)}</span>`).join("")).join(" ");
+    const sent = e.body_sentences.slice(0, 4).map(s => esc(s.text) + s.sources.map(id => `<span class="ref${allowed.has(id) ? "" : " bad"}">${esc(id)}</span>`).join("")).join(" ");
     return `<div class="tv-mail">
       <div class="email"><div class="meta">From: ${esc(SENDER.name)} · To: ${esc(r.dossier.contact.email)}</div><div class="subj">${esc(e.subject)}</div><p>${sent} …</p></div>
       <div class="tv-sample">
-        <div class="tv-box"><span class="tv-label">Sample, in their style</span>${esc(r.asset.concept)}<div class="note" style="margin-top:4px">${esc(r.asset.format)} · ${Number(r.asset.poly_target).toLocaleString()} tris · nothing of theirs named</div></div>
+        <div class="tv-box"><span class="tv-label">Peer snapshot</span>${r.asset.rows.slice(0, 2).map(x => `<div class="tv-fact">${esc(x.label)}: <b>${esc(x.value)}</b> vs. ${esc(x.peer)}</div>`).join("")}</div>
         <div class="tv-box tv-checks"><span class="tv-label">Self-check by code</span>
-          ${f.lf.spam != null ? ok(`Spam score ${f.lf.spam} / 10`) : ""}
-          ${ok("Every claim has a source")}
-          ${ok(`${f.lf.passed} of ${f.lf.checks} checks pass`)}
+          ${f.ph.spam != null ? ok(`Spam score ${f.ph.spam} / 10`) : ""}
+          ${ok(`${f.ph.passed} of ${f.ph.checks} checks pass`)}
+          ${r.conf ? ok(`Confidence ${r.conf.score}`) : ""}
         </div>
       </div></div>`;
   }
-
   function stopVisual(f) {
-    const dq = ["Existing customers", "Competitor domains", "Studios over 200", "Contacts outside the US", "Anyone who could be a minor", "A public anti-AI stance"];
+    const dq = ["Existing customers", "A competitor contract in the last 12 months", "Over $10 billion or under $500 million", "A public enforcement action", "Outside the United States"];
     return `<div class="tv-stop">
-      <div class="tv-box"><span class="tv-label">${esc(f.kc.a.company)}</span>
-        <div class="banner bad">Stopped at research: ${esc(f.kc.r.dossier.disqualifiers.map(dqLabel).join(", "))}. No email is written.</div>
-        ${f.kc.quote ? `<blockquote>“${esc(f.kc.quote)}”</blockquote><div class="src" style="margin-top:4px">${esc(f.kc.url.replace(/^https?:\/\//, ""))}</div>` : ""}
+      <div class="tv-box"><span class="tv-label">${esc(f.cr.a.company)}</span>
+        <div class="banner bad">Stopped at research: ${esc(f.cr.r.dossier.disqualifiers.map(dqLabel).join(", "))}. No email is written.</div>
+        ${f.cr.quote ? `<blockquote>“${esc(f.cr.quote)}”</blockquote><div class="src" style="margin-top:4px">${esc(f.cr.url.replace(/^https?:\/\//, ""))}</div>` : ""}
       </div>
       <div class="tv-box"><span class="tv-label">Code stops the run for</span>
         <ul class="tv-dq">${dq.map(x => `<li><span class="pill bad">Stop</span>${x}</li>`).join("")}</ul>
-        <div class="tv-gate">A person reviews the first 100 emails, then a 10% sample. Sending pauses if QA drops below 95%.</div>
+        <div class="tv-gate">Opt-outs live in HubSpot, and code checks them before every send.</div>
       </div></div>`;
   }
-
   function replyVisual() {
-    const rows = [
-      ["Before I send anything: does our concept art end up training your model?", "FAQ", "acc", "Answers it"],
-      ["Our publisher will want IP indemnity before we use any AI tool.", "Legal terms", "warn", "To a person"],
-      ["We don't use generative AI at our studio.", "Anti-AI", "bad", "Suppressed"],
-    ];
+    const rows = [["Does our customer data leave the US?", "acc", "Answers from the FAQ"], ["Send your SOC 2 report and we'll start due diligence.", "warn", "To a person"], ["Happy to send a year of our fraud alert exports.", "warn", "NDA first, never by email"]];
     return `<div class="tv-replies">
-      <div class="tv-route"><span class="tv-label">Replies, sorted</span>${rows.map(([t, c, k, act]) => `<div><span class="who">“${esc(t)}”</span><span class="pill ${k}">${act}</span></div>`).join("")}
-        <div><span>Below 0.8 confidence</span><span class="pill bad">A person decides</span></div></div>
-      <div class="tv-consent"><span class="tv-label">Their own work: only with consent</span>
-        <div class="tv-box no"><b>Never</b><br>An unasked-for AI copy of their characters or products</div>
-        <div class="tv-box yes"><b>Instead</b><br>The email invites a sketch or photo. Mode B models it only after they say yes in writing.</div>
+      <div class="tv-route"><span class="tv-label">Replies, sorted</span>${rows.map(([t, k, act]) => `<div><span class="who">“${esc(t)}”</span><span class="pill ${k}">${act}</span></div>`).join("")}
+        <div><span>Below 80% confidence</span><span class="pill bad">A person decides</span></div></div>
+      <div class="tv-consent"><span class="tv-label">Logged and managed in HubSpot</span>
+        <div class="tv-box yes"><b>Every email</b><br>BCCs your HubSpot logging address, so it lands on the contact's timeline</div>
+        <div class="tv-box no"><b>Every opt-out</b><br>Sets the contact's HubSpot subscription status, checked before every send</div>
       </div></div>`;
   }
 
   const steps = [
-    { intro: true, kicker: "Product tour", title: "Four agents and one human gate for outbound email",
-      body: () => "Researching one account by hand takes an SDR 20 to 30 minutes, most of it spent chasing broken links and out-of-date data. These agents do that work, turning a prospect's public pages into a researched, consent-based first email, so SDRs can spend their time on the conversations that move deals forward. A person reviews the first 100 emails; once the agents have earned that trust, review drops to a 10% random sample so the program can scale. Acme Corp and every account here are fictional, and nothing sends.",
-      visual: introVisual, tab: "bench", account: "ex1" },
-    { kicker: "Feature 1 of 4", title: "Research that cites its sources",
-      body: f => `For ${esc(f.lf.a.company)}, the research agent reads the studio's store page, job post and about page, then builds a dossier: what they make, their tools, a trigger under 60 days old and the right person to write to. Code drops any fact it can't find word for word on the page, and lists the studio's own IP so nothing generates it.`,
+    { intro: true, kicker: "Product tour", title: "AI agents that prospect banks, and know when to ask for help",
+      body: () => "Researching one bank by hand takes an SDR 20 to 30 minutes of reading call reports, job posts and press releases. These agents do that work for a whole list, write a first email from Hannah, Acme Corp's AI agent, and score how sure they are of every one. High scores send on their own; everything else waits for a person. Acme Corp and every institution here are fictional, and nothing sends.",
+      visual: introVisual, tab: "overview" },
+    { kicker: "Feature 1 of 5", title: "1,000 emails, sorted by confidence",
+      body: () => `Every email gets a score from 0 to 100, built from the same checks code runs on it. A person reviews the first ${CALIBRATION}; after that, you set the bar for what sends on its own, and a 10% sample of those still gets a human look.`,
+      visual: batchVisual, tab: "overview", cta: "Try the confidence slider" },
+    { kicker: "Feature 2 of 5", title: "Research that cites its sources",
+      body: f => `For ${esc(f.ph.a.company)}, the research agent reads the bank's careers page, newsroom and call report, then builds a dossier: assets, systems, a trigger under 60 days old and the right executive to write to. Code drops any fact it can't find word for word on the page.`,
       visual: dossierVisual, tab: "bench", account: "ex1", cta: "Open the full dossier" },
-    { kicker: "Feature 2 of 4", title: "An email where every sentence has a receipt",
-      body: f => `The asset agent writes a prompt for the exact kind of prop their job post asks for, in their style. The writing agent drafts touch one around it, and every sentence carries a tag back to a fact, an approved proof point or an integration. Code scores it for spam, length and banned claims, and a failed draft gets one rewrite before a person takes over.`,
+    { kicker: "Feature 3 of 5", title: "An email where every sentence has a receipt",
+      body: () => "A snapshot agent sets the bank's public numbers beside its peers. The writing agent drafts the email around it, and every sentence carries a tag back to a fact, an approved proof point or a core connector. Code checks it for spam, length and banned claims.",
       visual: emailVisual, tab: "bench", account: "ex1", cta: "See the claim map" },
-    { kicker: "Feature 3 of 4", title: "It knows when not to send",
-      body: f => `${esc(f.kc.a.company)} says on its own shop page that it won't sell AI-generated models, so the run stops before any email is written. The same code stops existing customers, competitors, large studios and contacts outside the US, and a person approves everything that does pass.`,
+    { kicker: "Feature 4 of 5", title: "It knows when not to send",
+      body: f => `${esc(f.cr.a.company)} announced a five-year deal with another fraud vendor, so the run stops before any email is written. The same code stops existing customers, institutions outside the size range or the US, and anyone with a public enforcement action.`,
       visual: stopVisual, tab: "bench", account: "ex2", cta: "Look at the stopped run" },
-    { kicker: "Feature 4 of 4", title: "Replies get sorted, and their work stays theirs",
-      body: () => "The reply agent sorts what comes back into nine categories and handles the safe ones itself. Money, legal terms and live buyers go to a person, and so does anything it's under 80% sure about. Routing runs live when you open the page as a Claude artifact; here you can browse the sample replies.",
-      visual: replyVisual, tab: "replies", cta: "Try the reply samples" },
+    { kicker: "Feature 5 of 5", title: "Replies get sorted, and HubSpot keeps the record",
+      body: () => "The reply agent sorts what comes back into eleven categories and handles the safe ones. Contracts, security reviews, offers of data and live buyers go to a person. Every email is logged in HubSpot, and HubSpot manages every opt-out.",
+      visual: replyVisual, tab: "replies", cta: "Try the reply samples" }
   ];
 
   const root = document.createElement("div");
@@ -1299,16 +1739,14 @@ html.tour-on { overflow: hidden; }
   const dialog = root.querySelector(".tour-dialog");
   q("tour-steps").innerHTML = steps.map((s, i) => `<li><button type="button" data-step="${i}" aria-label="${i ? esc(s.title) : "Intro"}"></button></li>`).join("");
   let cur = 0, opener = null;
-  const SEEN = "acme-pa-tour-seen";
+  const SEEN = "acme-bank1-tour-seen";
   const seen = () => { try { return localStorage.getItem(SEEN) === "1"; } catch (e) { return false; } };
   const markSeen = () => { try { localStorage.setItem(SEEN, "1"); } catch (e) { /* private mode */ } };
-
   function showBehind(s) {
     const tab = document.getElementById("tab-" + s.tab);
     if (tab && tab.getAttribute("aria-selected") !== "true") tab.click();
     if (s.account && accounts.some(a => a.id === s.account) && selected !== s.account) { selected = s.account; render(); }
   }
-
   function draw() {
     const f = build(), s = steps[cur], last = cur === steps.length - 1;
     dialog.classList.toggle("is-intro", !!s.intro);
@@ -1325,17 +1763,9 @@ html.tour-on { overflow: hidden; }
     showBehind(s);
     dialog.scrollTop = 0;
   }
-  function open() {
-    opener = document.activeElement; cur = 0; draw();
-    root.hidden = false; document.documentElement.classList.add("tour-on");
-    q("tour-next").focus({ preventScroll: true });
-  }
-  function close() {
-    markSeen(); root.hidden = true; document.documentElement.classList.remove("tour-on");
-    if (opener && document.contains(opener)) opener.focus();
-  }
+  function open() { opener = document.activeElement; cur = 0; draw(); root.hidden = false; document.documentElement.classList.add("tour-on"); q("tour-next").focus({ preventScroll: true }); }
+  function close() { markSeen(); root.hidden = true; document.documentElement.classList.remove("tour-on"); if (opener && document.contains(opener)) opener.focus(); }
   const go = i => { cur = Math.max(0, Math.min(steps.length - 1, i)); draw(); };
-
   q("tour-next").onclick = () => (cur === steps.length - 1 ? close() : go(cur + 1));
   q("tour-back").onclick = () => (steps[cur].intro ? close() : go(cur - 1));
   q("tour-steps").onclick = e => { const b = e.target.closest("[data-step]"); if (b) go(+b.dataset.step); };
