@@ -1764,12 +1764,16 @@ html.tour-on { overflow: hidden; }
     dialog.scrollTop = 0;
   }
   function open() { opener = document.activeElement; cur = 0; draw(); root.hidden = false; document.documentElement.classList.add("tour-on"); q("tour-next").focus({ preventScroll: true }); }
-  function close() { markSeen(); root.hidden = true; document.documentElement.classList.remove("tour-on"); if (opener && document.contains(opener)) opener.focus(); }
+  function close(stay) {
+    markSeen(); root.hidden = true;
+    // Land on Overview when the tour ends; a step's call-to-action keeps you on the tab it points to.
+    if (!stay) { const ov = document.getElementById("tab-overview"); if (ov && ov.getAttribute("aria-selected") !== "true") ov.click(); }
+    document.documentElement.classList.remove("tour-on"); if (opener && document.contains(opener)) opener.focus(); }
   const go = i => { cur = Math.max(0, Math.min(steps.length - 1, i)); draw(); };
   q("tour-next").onclick = () => (cur === steps.length - 1 ? close() : go(cur + 1));
   q("tour-back").onclick = () => (steps[cur].intro ? close() : go(cur - 1));
   q("tour-steps").onclick = e => { const b = e.target.closest("[data-step]"); if (b) go(+b.dataset.step); };
-  root.addEventListener("click", e => { if (e.target.closest("[data-close]")) close(); });
+  root.addEventListener("click", e => { if (e.target.closest("[data-close]")) close(!!e.target.closest("#tour-cta")); });
   root.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.preventDefault(); close(); return; }
     if (e.key === "ArrowRight") { e.preventDefault(); if (cur < steps.length - 1) go(cur + 1); return; }
